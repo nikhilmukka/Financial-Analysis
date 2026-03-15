@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledger Lens | Welcome</title>
+    <style>
+      :root {
+        --midnight: #0f172a;
+        --slate: #1f2a44;
+        --mist: #eef2f7;
+        --ice: #f9fbff;
+        --aqua: #3cc8b4;
+        --amber: #f4b36a;
+        --shadow: rgba(15, 23, 42, 0.15);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Sora", "Segoe UI", sans-serif;
+        color: var(--midnight);
+        background:
+          radial-gradient(900px 380px at 10% -5%, #d9f3f0 0%, transparent 60%),
+          radial-gradient(800px 400px at 90% 0%, #f9e8d2 0%, transparent 55%),
+          var(--mist);
+      }
+
+      h1, h2 { margin: 0; font-family: "Playfair Display", "Times New Roman", serif; }
+      p { margin: 0; line-height: 1.6; }
+      a { color: inherit; text-decoration: none; }
+
+      .page { min-height: 100vh; display: flex; flex-direction: column; }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 6vw;
+      }
+      .logo { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .nav-links { display: flex; gap: 20px; font-size: 0.95rem; }
+      .pill {
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--slate);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        background: #fff;
+        box-shadow: 0 10px 22px var(--shadow);
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 32px;
+        padding: 30px 6vw 60px;
+        align-items: center;
+      }
+
+      .hero h1 { font-size: clamp(2.6rem, 4vw, 4rem); line-height: 1.05; }
+      .hero p { margin: 16px 0 26px; max-width: 520px; }
+
+      .hero-card {
+        background: #fff;
+        border-radius: 24px;
+        padding: 26px;
+        box-shadow: 0 24px 40px var(--shadow);
+        border: 1px solid #d8e0ec;
+      }
+
+      .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+      .button-primary {
+        border: none;
+        background: var(--aqua);
+        color: #0b1b1c;
+        padding: 12px 20px;
+        border-radius: 999px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .button-secondary {
+        border: 1px solid var(--slate);
+        background: #fff;
+        color: var(--slate);
+        padding: 12px 20px;
+        border-radius: 999px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .input {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+      }
+
+      .list { display: grid; gap: 10px; }
+      .muted { color: #52607a; font-size: 0.9rem; }
+      .footer { padding: 24px 6vw 40px; font-size: 0.9rem; color: #3a445a; }
+
+      @media (max-width: 720px) {
+        .nav { flex-direction: column; align-items: flex-start; gap: 16px; }
+        .nav-links { flex-wrap: wrap; }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Sora:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="page">
+      <nav class="nav">
+        <div class="logo">Ledger Lens</div>
+        <div class="nav-links">
+          <a href="/upload.html">Upload</a>
+          <a href="/insights.html">Insights</a>
+        </div>
+        <span class="pill">Secure Login</span>
+      </nav>
+
+      <section class="hero">
+        <div>
+          <h1>Turn raw statements into clear decisions.</h1>
+          <p>
+            Sign in to store your uploads, analyze statements with AI, and get spending insights in minutes.
+          </p>
+          <div class="actions">
+            <a class="button-secondary" href="/upload.html">Go to upload</a>
+          </div>
+        </div>
+        <div class="hero-card">
+          <h2>Sign in</h2>
+          <p class="muted">Register with email + password, then verify OTP to continue.</p>
+          <div class="list" style="margin-top: 14px;">
+            <input class="input" type="email" id="email" placeholder="Email" />
+            <input class="input" type="password" id="password" placeholder="Password" />
+            <input class="input" type="text" id="otp" placeholder="Enter OTP from email" />
+          </div>
+          <div class="actions">
+            <button class="button-primary" type="button" id="registerButton">Register</button>
+            <button class="button-secondary" type="button" id="loginButton">Login</button>
+            <button class="button-secondary" type="button" id="logoutButton">Logout</button>
+            <button class="button-secondary" type="button" id="verifyButton">Verify OTP</button>
+          </div>
+          <p class="muted" id="authStatus" style="margin-top: 8px;"></p>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Ledger Lens is a working prototype. Add `OPENAI_API_KEY` and `SESSION_SECRET` for production use.</p>
+      </footer>
+    </div>
+
+    <script>
+      const authStatus = document.getElementById("authStatus");
+      const isFileProtocol = window.location.protocol === "file:";
+      if (isFileProtocol) {
+        authStatus.textContent = "Open this app via http://localhost:3000 (not file://) so sign-in works.";
+      }
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          ...options,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { error: data.error || `Request failed (${res.status})` };
+        }
+        return data;
+      }
+
+      async function checkAuth() {
+        const data = await api("/api/me");
+        if (data.user) {
+          authStatus.textContent = `Signed in as ${data.user.email}`;
+        } else {
+          authStatus.textContent = "Not signed in";
+        }
+      }
+
+      let pendingRequestId = null;
+      let pendingPasswordHash = null;
+
+      document.getElementById("registerButton").addEventListener("click", async () => {
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        const data = await api("/api/register-init", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        });
+        if (data.error) {
+          authStatus.textContent = data.error;
+          return;
+        }
+        pendingRequestId = data.requestId;
+        pendingPasswordHash = data.passwordHash;
+        authStatus.textContent = "OTP sent. Check your email and enter the code (valid for 10 minutes).";
+      });
+
+      document.getElementById("loginButton").addEventListener("click", async () => {
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        const data = await api("/api/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        });
+        authStatus.textContent = data.error || `Signed in as ${data.email}`;
+        if (!data.error) window.location.href = "/upload.html";
+      });
+
+      document.getElementById("verifyButton").addEventListener("click", async () => {
+        const email = document.getElementById("email").value;
+        const otp = document.getElementById("otp").value;
+        if (!pendingRequestId || !pendingPasswordHash) {
+          authStatus.textContent = "Please request an OTP first.";
+          return;
+        }
+        const data = await api("/api/register-verify", {
+          method: "POST",
+          body: JSON.stringify({
+            email,
+            otp,
+            requestId: pendingRequestId,
+            passwordHash: pendingPasswordHash,
+          }),
+        });
+        authStatus.textContent = data.error || `Signed in as ${data.email}`;
+        if (!data.error) window.location.href = "/upload.html";
+      });
+
+      document.getElementById("logoutButton").addEventListener("click", async () => {
+        await api("/api/logout", { method: "POST" });
+        authStatus.textContent = "Not signed in";
+      });
+
+      checkAuth();
+    </script>
+  </body>
+</html>

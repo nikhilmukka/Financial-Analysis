@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledger Lens | Expert Advice</title>
+    <style>
+      :root {
+        --midnight: #0f172a;
+        --slate: #1f2a44;
+        --mist: #eef2f7;
+        --ice: #f9fbff;
+        --aqua: #3cc8b4;
+        --amber: #f4b36a;
+        --shadow: rgba(15, 23, 42, 0.15);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Sora", "Segoe UI", sans-serif;
+        color: var(--midnight);
+        background:
+          radial-gradient(900px 380px at 10% -5%, #d9f3f0 0%, transparent 60%),
+          radial-gradient(800px 400px at 90% 0%, #f9e8d2 0%, transparent 55%),
+          var(--mist);
+      }
+
+      h1, h2, h3 { margin: 0; font-family: "Playfair Display", "Times New Roman", serif; }
+      p { margin: 0; line-height: 1.6; }
+      a { color: inherit; text-decoration: none; }
+
+      .page { min-height: 100vh; display: flex; flex-direction: column; }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 6vw;
+      }
+      .logo { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .nav-links { display: flex; gap: 20px; font-size: 0.95rem; }
+      .pill {
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--slate);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        background: #fff;
+        box-shadow: 0 10px 22px var(--shadow);
+      }
+
+      .section { padding: 30px 6vw 50px; }
+      .section h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: 12px; }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        background: #fff;
+        border-radius: 20px;
+        padding: 18px;
+        border: 1px solid #d9e2ee;
+        box-shadow: 0 16px 28px var(--shadow);
+      }
+
+      .expert {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .expert h3 { font-size: 1.2rem; }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #eef3f9;
+        font-size: 0.85rem;
+        width: fit-content;
+      }
+
+      .button-primary {
+        border: none;
+        background: var(--aqua);
+        color: #0b1b1c;
+        padding: 12px 20px;
+        border-radius: 999px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .button-secondary {
+        border: 1px solid var(--slate);
+        background: #fff;
+        color: var(--slate);
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .muted { color: #52607a; font-size: 0.9rem; }
+      .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .modal.active { display: flex; }
+
+      .modal-card {
+        background: #fff;
+        border-radius: 20px;
+        padding: 24px;
+        max-width: 520px;
+        width: 100%;
+        box-shadow: 0 24px 48px var(--shadow);
+      }
+
+      .input {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+      }
+
+      .list { display: grid; gap: 10px; }
+
+      @media (max-width: 720px) {
+        .nav { flex-direction: column; align-items: flex-start; gap: 16px; }
+        .nav-links { flex-wrap: wrap; }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Sora:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="page">
+      <nav class="nav">
+        <div class="logo">Ledger Lens</div>
+        <div class="nav-links">
+          <a href="/">Home</a>
+          <a href="/upload.html">Upload</a>
+          <a href="/insights.html">Insights</a>
+        </div>
+        <span class="pill" id="authStatus">Checking...</span>
+      </nav>
+
+      <section class="section">
+        <h2>Choose an investment expert</h2>
+        <p class="muted">Book a 30‑minute consult. Payments are simulated in this prototype.</p>
+
+        <div class="grid" style="margin-top: 18px;">
+          <div class="card expert">
+            <h3>Meera Patel, CFP</h3>
+            <span class="tag">Long-term wealth</span>
+            <p class="muted">Specializes in diversified portfolios and retirement planning.</p>
+            <div class="actions">
+              <button class="button-primary" data-expert="Meera Patel" data-rate="79">Book session ($79)</button>
+            </div>
+          </div>
+          <div class="card expert">
+            <h3>Daniel Ruiz, CFA</h3>
+            <span class="tag">Tax-smart investing</span>
+            <p class="muted">Focus on ETFs, tax efficiency, and risk balancing.</p>
+            <div class="actions">
+              <button class="button-primary" data-expert="Daniel Ruiz" data-rate="89">Book session ($89)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal" id="paymentModal">
+      <div class="modal-card">
+        <h2>Secure payment</h2>
+        <p class="muted" id="paymentSummary" style="margin-top: 6px;"></p>
+        <div class="list" style="margin-top: 16px;">
+          <input class="input" type="text" placeholder="Cardholder name" />
+          <input class="input" type="text" placeholder="Card number" />
+          <div class="list" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <input class="input" type="text" placeholder="MM/YY" />
+            <input class="input" type="text" placeholder="CVC" />
+          </div>
+          <input class="input" type="text" placeholder="Billing ZIP" />
+        </div>
+        <div class="actions" style="margin-top: 16px;">
+          <button class="button-primary" id="confirmPayment">Confirm payment</button>
+          <button class="button-secondary" id="closePayment">Cancel</button>
+        </div>
+        <p class="muted" id="paymentStatus" style="margin-top: 10px;"></p>
+      </div>
+    </div>
+
+    <script>
+      const authStatus = document.getElementById("authStatus");
+      const paymentModal = document.getElementById("paymentModal");
+      const paymentSummary = document.getElementById("paymentSummary");
+      const paymentStatus = document.getElementById("paymentStatus");
+      const confirmPayment = document.getElementById("confirmPayment");
+      const closePayment = document.getElementById("closePayment");
+
+      let selectedExpert = null;
+      let selectedRate = null;
+      let stripePublishableKey = null;
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          ...options,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { error: data.error || `Request failed (${res.status})` };
+        }
+        return data;
+      }
+
+      async function checkAuth() {
+        const data = await api("/api/me");
+        if (data.user) {
+          authStatus.textContent = `Signed in as ${data.user.email}`;
+        } else {
+          authStatus.textContent = "Not signed in";
+        }
+      }
+
+      document.querySelectorAll("[data-expert]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          selectedExpert = event.currentTarget.dataset.expert;
+          selectedRate = event.currentTarget.dataset.rate;
+          paymentSummary.textContent = `Session with ${selectedExpert} • $${selectedRate}`;
+          paymentStatus.textContent = "";
+          paymentModal.classList.add("active");
+        });
+      });
+
+      async function loadStripeScript() {
+        if (document.getElementById("stripe-js")) return;
+        const script = document.createElement("script");
+        script.id = "stripe-js";
+        script.src = "https://js.stripe.com/v3/";
+        document.body.appendChild(script);
+        await new Promise((resolve) => {
+          script.onload = resolve;
+        });
+      }
+
+      async function loadStripeKey() {
+        const data = await api("/api/stripe-config");
+        stripePublishableKey = data.publishableKey || null;
+      }
+
+      confirmPayment.addEventListener("click", async () => {
+        if (!selectedExpert || !selectedRate) return;
+        await loadStripeScript();
+        if (!stripePublishableKey) {
+          await loadStripeKey();
+        }
+        if (!stripePublishableKey) {
+          paymentStatus.textContent = "Stripe key not configured.";
+          return;
+        }
+
+        const stripe = window.Stripe(stripePublishableKey);
+        const sessionRes = await api("/api/create-checkout-session", {
+          method: "POST",
+          body: JSON.stringify({ expertName: selectedExpert, amount: selectedRate }),
+        });
+        if (sessionRes.error) {
+          paymentStatus.textContent = sessionRes.error;
+          return;
+        }
+        const { error } = await stripe.redirectToCheckout({ sessionId: sessionRes.id });
+        if (error) {
+          paymentStatus.textContent = error.message || "Stripe redirect failed.";
+        }
+      });
+
+      closePayment.addEventListener("click", () => {
+        paymentModal.classList.remove("active");
+      });
+
+      paymentModal.addEventListener("click", (event) => {
+        if (event.target === paymentModal) {
+          paymentModal.classList.remove("active");
+        }
+      });
+
+      checkAuth();
+      loadStripeKey();
+    </script>
+  </body>
+</html>

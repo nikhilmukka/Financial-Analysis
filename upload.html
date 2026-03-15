@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledger Lens | Upload</title>
+    <style>
+      :root {
+        --midnight: #0f172a;
+        --slate: #1f2a44;
+        --mist: #eef2f7;
+        --ice: #f9fbff;
+        --aqua: #3cc8b4;
+        --amber: #f4b36a;
+        --rose: #f26a7c;
+        --shadow: rgba(15, 23, 42, 0.15);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Sora", "Segoe UI", sans-serif;
+        color: var(--midnight);
+        background:
+          radial-gradient(900px 380px at 10% -5%, #d9f3f0 0%, transparent 60%),
+          radial-gradient(800px 400px at 90% 0%, #f9e8d2 0%, transparent 55%),
+          var(--mist);
+      }
+
+      h1, h2, h3 { margin: 0; font-family: "Playfair Display", "Times New Roman", serif; }
+      p { margin: 0; line-height: 1.6; }
+      a { color: inherit; text-decoration: none; }
+
+      .page { min-height: 100vh; display: flex; flex-direction: column; }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 6vw;
+      }
+      .logo { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .nav-links { display: flex; gap: 20px; font-size: 0.95rem; }
+      .pill {
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--slate);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        background: #fff;
+        box-shadow: 0 10px 22px var(--shadow);
+      }
+
+      .section { padding: 24px 6vw 40px; }
+      .section h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: 12px; }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        background: #fff;
+        border-radius: 20px;
+        padding: 18px;
+        border: 1px solid #d9e2ee;
+        box-shadow: 0 16px 28px var(--shadow);
+      }
+
+      .upload {
+        border: 2px dashed #b6c6d9;
+        border-radius: 18px;
+        padding: 20px;
+        text-align: center;
+        background: var(--ice);
+      }
+
+      .upload input { margin-top: 12px; }
+      .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+      .button-primary {
+        border: none;
+        background: var(--aqua);
+        color: #0b1b1c;
+        padding: 12px 20px;
+        border-radius: 999px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .button-secondary {
+        border: 1px solid var(--slate);
+        background: #fff;
+        color: var(--slate);
+        padding: 12px 20px;
+        border-radius: 999px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .list { display: grid; gap: 10px; }
+      .list-item { padding: 12px; border-radius: 12px; background: #f2f5fb; }
+      .muted { color: #52607a; font-size: 0.9rem; }
+      .transactions { display: grid; gap: 8px; max-height: 320px; overflow: auto; }
+      .transaction {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+      }
+      .transaction small { color: #5b6780; }
+      .transaction select { padding: 6px 8px; border-radius: 8px; }
+
+      .charts { display: grid; gap: 14px; }
+      canvas { width: 100%; max-height: 220px; }
+
+      .cta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px;
+        border-radius: 18px;
+        background: linear-gradient(120deg, #1f2a44, #3b5b70);
+        color: #fff;
+        margin-top: 18px;
+      }
+
+      @media (max-width: 720px) {
+        .nav { flex-direction: column; align-items: flex-start; gap: 16px; }
+        .nav-links { flex-wrap: wrap; }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Sora:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="page">
+      <nav class="nav">
+        <div class="logo">Ledger Lens</div>
+        <div class="nav-links">
+          <a href="/">Home</a>
+          <a href="/upload.html">Upload</a>
+          <a href="/insights.html">Insights</a>
+        </div>
+        <span class="pill" id="authStatus">Checking...</span>
+      </nav>
+
+      <section class="section">
+        <h2>Upload statements</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="upload">
+              <strong>Upload CSV or PDF</strong>
+              <p class="muted">Max 10MB. Stored locally on this server.</p>
+              <input type="file" id="statementFile" accept=".csv,.pdf" />
+            </div>
+            <div class="actions">
+              <button class="button-primary" type="button" id="uploadButton">Analyze with AI</button>
+              <button class="button-secondary" type="button" id="refreshButton">Refresh list</button>
+            </div>
+            <p class="muted" id="uploadStatus"></p>
+          </div>
+          <div class="card">
+            <h3>Saved statements</h3>
+            <div class="list" id="statementList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Statement details</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Summary</h3>
+            <div class="list" id="summaryList"></div>
+            <div class="list" id="mappingList" style="margin-top: 12px;"></div>
+            <div class="actions">
+              <button class="button-secondary" type="button" id="reanalyzeButton">Reanalyze with feedback</button>
+            </div>
+            <p class="muted" id="analysisStatus"></p>
+          </div>
+          <div class="card charts">
+            <h3>Expense visualization</h3>
+            <canvas id="categoryChart" height="180"></canvas>
+            <canvas id="cashflowChart" height="180"></canvas>
+          </div>
+          <div class="card">
+            <h3>Transactions</h3>
+            <div class="transactions" id="transactionList"></div>
+          </div>
+        </div>
+
+        <div class="cta">
+          <div>
+            <h3>Ready for deeper insights?</h3>
+            <p>See educational investment ideas based on your spending profile.</p>
+          </div>
+          <a class="button-primary" href="/insights.html">Go to insights</a>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const authStatus = document.getElementById("authStatus");
+      const uploadStatus = document.getElementById("uploadStatus");
+      const analysisStatus = document.getElementById("analysisStatus");
+      const statementList = document.getElementById("statementList");
+      const summaryList = document.getElementById("summaryList");
+      const transactionList = document.getElementById("transactionList");
+      const mappingList = document.getElementById("mappingList");
+      const reanalyzeButton = document.getElementById("reanalyzeButton");
+      const categoryChart = document.getElementById("categoryChart");
+      const cashflowChart = document.getElementById("cashflowChart");
+
+      let currentStatementId = null;
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          ...options,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { error: data.error || `Request failed (${res.status})` };
+        }
+        return data;
+      }
+
+      function drawBarChart(canvas, labels, values, color) {
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const max = Math.max(...values, 1);
+        const padding = 20;
+        const barWidth = (canvas.width - padding * 2) / labels.length;
+
+        labels.forEach((label, index) => {
+          const height = (values[index] / max) * (canvas.height - padding * 2);
+          const x = padding + index * barWidth;
+          const y = canvas.height - padding - height;
+          ctx.fillStyle = color;
+          ctx.fillRect(x + 4, y, barWidth - 8, height);
+          ctx.fillStyle = "#1f2a44";
+          ctx.font = "10px Sora";
+          ctx.fillText(label.slice(0, 6), x + 4, canvas.height - 6);
+        });
+      }
+
+      function drawCashflow(canvas, income, expense) {
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const max = Math.max(income, expense, 1);
+        const padding = 30;
+        const barWidth = 80;
+        const baseY = canvas.height - padding;
+
+        const incomeHeight = (income / max) * (canvas.height - padding * 2);
+        const expenseHeight = (expense / max) * (canvas.height - padding * 2);
+
+        ctx.fillStyle = "#3cc8b4";
+        ctx.fillRect(60, baseY - incomeHeight, barWidth, incomeHeight);
+        ctx.fillStyle = "#f26a7c";
+        ctx.fillRect(200, baseY - expenseHeight, barWidth, expenseHeight);
+
+        ctx.fillStyle = "#1f2a44";
+        ctx.font = "12px Sora";
+        ctx.fillText("Income", 70, baseY + 18);
+        ctx.fillText("Expense", 205, baseY + 18);
+      }
+
+      async function checkAuth() {
+        const data = await api("/api/me");
+        if (data.user) {
+          authStatus.textContent = `Signed in as ${data.user.email}`;
+        } else {
+          authStatus.textContent = "Not signed in";
+        }
+      }
+
+      function renderStatement(statement) {
+        currentStatementId = statement.id;
+        const analysis = statement.analysis || {};
+
+        summaryList.innerHTML = "";
+        transactionList.innerHTML = "";
+        mappingList.innerHTML = "";
+        analysisStatus.textContent = "";
+
+        if (analysis.error) {
+          analysisStatus.textContent = analysis.error;
+          return;
+        }
+
+        if (analysis.summary) {
+          summaryList.innerHTML = `
+            <div class="list-item">Total income: $${analysis.summary.total_income ?? "-"}</div>
+            <div class="list-item">Total expense: $${analysis.summary.total_expense ?? "-"}</div>
+            <div class="list-item">Net: $${analysis.summary.net ?? "-"}</div>
+          `;
+        }
+
+        if (statement.csvMapping) {
+          const mapping = statement.csvMapping;
+          mappingList.innerHTML = `
+            <div class="list-item"><strong>CSV Mapping</strong></div>
+            <div class="list-item">Date: ${mapping.date || "-"}</div>
+            <div class="list-item">Description: ${mapping.description || "-"}</div>
+            <div class="list-item">Amount: ${mapping.amount || "-"}</div>
+            <div class="list-item">Debit: ${mapping.debit || "-"}</div>
+            <div class="list-item">Credit: ${mapping.credit || "-"}</div>
+            <div class="list-item">Balance: ${mapping.balance || "-"}</div>
+          `;
+        }
+
+        const txList = Array.isArray(analysis.transactions) ? analysis.transactions : statement.transactions || [];
+        if (Array.isArray(txList)) {
+          txList.forEach((tx) => {
+            const row = document.createElement("div");
+            row.className = "transaction";
+            row.innerHTML = `
+              <div>
+                <strong>${tx.description}</strong><br />
+                <small>${tx.date} • $${tx.amount}</small>
+              </div>
+              <div>
+                <select data-id="${tx.id}">
+                  ${[
+                    "Housing",
+                    "Utilities",
+                    "Groceries",
+                    "Dining",
+                    "Transport",
+                    "Healthcare",
+                    "Entertainment",
+                    "Shopping",
+                    "Travel",
+                    "Education",
+                    "Transfers",
+                    "Income",
+                    "Fees",
+                    "Other",
+                  ]
+                    .map((cat) => `<option ${tx.category === cat ? "selected" : ""}>${cat}</option>`)
+                    .join("")}
+                </select>
+              </div>
+            `;
+            const select = row.querySelector("select");
+            select.addEventListener("change", async (event) => {
+              if (!currentStatementId) return;
+              await api(`/api/statements/${currentStatementId}/feedback`, {
+                method: "POST",
+                body: JSON.stringify({
+                  transactionId: event.target.dataset.id,
+                  category: event.target.value,
+                }),
+              });
+            });
+            transactionList.appendChild(row);
+          });
+        }
+
+        if (analysis.summary?.top_categories?.length) {
+          const labels = analysis.summary.top_categories.map((c) => c.category);
+          const values = analysis.summary.top_categories.map((c) => Number(c.total) || 0);
+          drawBarChart(categoryChart, labels, values, "#f4b36a");
+        }
+
+        drawCashflow(
+          cashflowChart,
+          Number(analysis.summary?.total_income || 0),
+          Number(analysis.summary?.total_expense || 0)
+        );
+
+        localStorage.setItem("ledgerLensLastAnalysis", JSON.stringify(analysis));
+        localStorage.setItem("ledgerLensLastStatement", JSON.stringify(statement));
+      }
+
+      async function loadStatements() {
+        const data = await api("/api/statements");
+        statementList.innerHTML = "";
+        if (!Array.isArray(data.statements)) return;
+        data.statements.forEach((statement) => {
+          const item = document.createElement("div");
+          item.className = "list-item";
+          item.innerHTML = `<strong>${statement.originalName}</strong><br /><small>${statement.uploadedAt}</small>`;
+          item.addEventListener("click", async () => {
+            const detail = await api(`/api/statements/${statement.id}`);
+            if (detail.statement) renderStatement(detail.statement);
+          });
+          statementList.appendChild(item);
+        });
+      }
+
+      document.getElementById("uploadButton").addEventListener("click", async () => {
+        const fileInput = document.getElementById("statementFile");
+        if (!fileInput.files.length) {
+          uploadStatus.textContent = "Select a CSV or PDF first.";
+          return;
+        }
+        const formData = new FormData();
+        formData.append("statement", fileInput.files[0]);
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+          credentials: "include",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) {
+          uploadStatus.textContent = data.error || `Upload failed (${res.status})`;
+          return;
+        }
+        uploadStatus.textContent = "Uploaded and analyzed.";
+        renderStatement(data.statement);
+        loadStatements();
+      });
+
+      document.getElementById("refreshButton").addEventListener("click", loadStatements);
+
+      reanalyzeButton.addEventListener("click", async () => {
+        if (!currentStatementId) return;
+        analysisStatus.textContent = "Reanalyzing with feedback...";
+        const data = await api(`/api/statements/${currentStatementId}/reanalyze`, { method: "POST" });
+        if (data.statement) {
+          renderStatement(data.statement);
+        }
+      });
+
+      checkAuth();
+      loadStatements();
+    </script>
+  </body>
+</html>

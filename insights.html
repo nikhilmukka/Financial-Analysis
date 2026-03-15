@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledger Lens | Insights</title>
+    <style>
+      :root {
+        --midnight: #0f172a;
+        --slate: #1f2a44;
+        --mist: #eef2f7;
+        --ice: #f9fbff;
+        --aqua: #3cc8b4;
+        --amber: #f4b36a;
+        --shadow: rgba(15, 23, 42, 0.15);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Sora", "Segoe UI", sans-serif;
+        color: var(--midnight);
+        background:
+          radial-gradient(900px 380px at 10% -5%, #d9f3f0 0%, transparent 60%),
+          radial-gradient(800px 400px at 90% 0%, #f9e8d2 0%, transparent 55%),
+          var(--mist);
+      }
+
+      h1, h2, h3 { margin: 0; font-family: "Playfair Display", "Times New Roman", serif; }
+      p { margin: 0; line-height: 1.6; }
+      a { color: inherit; text-decoration: none; }
+
+      .page { min-height: 100vh; display: flex; flex-direction: column; }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 6vw;
+      }
+      .logo { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .nav-links { display: flex; gap: 20px; font-size: 0.95rem; }
+      .pill {
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--slate);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        background: #fff;
+        box-shadow: 0 10px 22px var(--shadow);
+      }
+
+      .section { padding: 30px 6vw 50px; }
+      .section h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: 12px; }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        background: #fff;
+        border-radius: 20px;
+        padding: 18px;
+        border: 1px solid #d9e2ee;
+        box-shadow: 0 16px 28px var(--shadow);
+      }
+
+      .list { display: grid; gap: 10px; }
+      .list-item { padding: 12px; border-radius: 12px; background: #f2f5fb; }
+      .muted { color: #52607a; font-size: 0.9rem; }
+
+      .cta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px;
+        border-radius: 18px;
+        background: linear-gradient(120deg, #1f2a44, #3b5b70);
+        color: #fff;
+        margin-top: 18px;
+      }
+
+      .button-primary {
+        border: none;
+        background: var(--aqua);
+        color: #0b1b1c;
+        padding: 12px 20px;
+        border-radius: 999px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      @media (max-width: 720px) {
+        .nav { flex-direction: column; align-items: flex-start; gap: 16px; }
+        .nav-links { flex-wrap: wrap; }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Sora:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="page">
+      <nav class="nav">
+        <div class="logo">Ledger Lens</div>
+        <div class="nav-links">
+          <a href="/">Home</a>
+          <a href="/upload.html">Upload</a>
+          <a href="/insights.html">Insights</a>
+        </div>
+        <span class="pill" id="authStatus">Checking...</span>
+      </nav>
+
+      <section class="section">
+        <h2>Investment insights</h2>
+        <p class="muted">Educational guidance only. Not financial advice.</p>
+
+        <div class="grid" style="margin-top: 18px;">
+          <div class="card">
+            <h3>Your spending profile</h3>
+            <div class="list" id="profileList"></div>
+          </div>
+          <div class="card">
+            <h3>Investment ideas</h3>
+            <div class="list" id="investmentList"></div>
+          </div>
+          <div class="card">
+            <h3>Next steps</h3>
+            <div class="list" id="nextStepsList"></div>
+          </div>
+        </div>
+
+        <div class="cta">
+          <div>
+            <h3>Need fresh data?</h3>
+            <p>Upload another statement to refresh insights.</p>
+          </div>
+          <a class="button-primary" href="/upload.html">Back to upload</a>
+        </div>
+
+        <div class="cta" style="margin-top: 14px;">
+          <div>
+            <h3>Want expert advice?</h3>
+            <p>Book a session with a vetted investment expert.</p>
+          </div>
+          <a class="button-primary" href="/experts.html">Seek expert advice</a>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const authStatus = document.getElementById("authStatus");
+      const profileList = document.getElementById("profileList");
+      const investmentList = document.getElementById("investmentList");
+      const nextStepsList = document.getElementById("nextStepsList");
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          ...options,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { error: data.error || `Request failed (${res.status})` };
+        }
+        return data;
+      }
+
+      async function checkAuth() {
+        const data = await api("/api/me");
+        if (data.user) {
+          authStatus.textContent = `Signed in as ${data.user.email}`;
+        } else {
+          authStatus.textContent = "Not signed in";
+        }
+      }
+
+      function renderFromLocalStorage() {
+        const analysis = JSON.parse(localStorage.getItem("ledgerLensLastAnalysis") || "null");
+        if (!analysis) {
+          profileList.innerHTML = "<div class=\"list-item\">No analysis found. Upload a statement first.</div>";
+          investmentList.innerHTML = "<div class=\"list-item\">Upload a statement to see ideas.</div>";
+          nextStepsList.innerHTML = "<div class=\"list-item\">Visit the upload page to get started.</div>";
+          return;
+        }
+
+        profileList.innerHTML = `
+          <div class=\"list-item\">Top categories: ${(analysis.summary?.top_categories || [])
+            .map((c) => c.category)
+            .join(", ") || "-"}</div>
+          <div class=\"list-item\">Net cashflow: $${analysis.summary?.net ?? "-"}</div>
+        `;
+
+        investmentList.innerHTML = "";
+        (analysis.suggestions?.investments || [
+          "Build a 3-6 month emergency fund before higher-risk investing.",
+          "Consider diversified, low-cost index funds for long-term goals.",
+          "Automate small monthly contributions to stay consistent.",
+        ]).forEach((tip) => {
+          const item = document.createElement("div");
+          item.className = "list-item";
+          item.textContent = tip;
+          investmentList.appendChild(item);
+        });
+
+        nextStepsList.innerHTML = `
+          <div class=\"list-item\">Review discretionary spending to increase your monthly investing buffer.</div>
+          <div class=\"list-item\">Set a target percentage for savings and automate transfers.</div>
+          <div class=\"list-item\">Re-upload monthly to track progress.</div>
+        `;
+      }
+
+      checkAuth();
+      renderFromLocalStorage();
+    </script>
+  </body>
+</html>
