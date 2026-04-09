@@ -74,6 +74,62 @@ async function getDb() {
       expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS companies (
+      id TEXT PRIMARY KEY,
+      ticker TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      exchange TEXT,
+      sector TEXT,
+      peer_group TEXT,
+      peer_tickers_json TEXT,
+      investor_relations_url TEXT,
+      notes TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS company_filings (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL,
+      filing_type TEXT NOT NULL,
+      period_label TEXT,
+      fiscal_year INTEGER,
+      fiscal_quarter TEXT,
+      accession_number TEXT,
+      filing_date TEXT,
+      source_name TEXT,
+      source_url TEXT NOT NULL,
+      local_path TEXT,
+      content_type TEXT,
+      filing_text TEXT,
+      status TEXT NOT NULL DEFAULT 'saved',
+      analysis_json TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS peer_comparisons (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL,
+      focal_filing_id TEXT,
+      peer_group TEXT,
+      comparison_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+      FOREIGN KEY (focal_filing_id) REFERENCES company_filings(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS company_analysis_runs (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL,
+      source_filing_ids_json TEXT NOT NULL,
+      analysis_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+    );
   `);
 
   await dbInstance.exec(`

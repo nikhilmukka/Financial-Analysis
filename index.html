@@ -3,108 +3,350 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Ledger Lens | Welcome</title>
+    <title>Company Financial Analysis</title>
     <style>
       :root {
-        --midnight: #0f172a;
-        --slate: #1f2a44;
-        --mist: #eef2f7;
-        --ice: #f9fbff;
-        --aqua: #3cc8b4;
-        --amber: #f4b36a;
-        --shadow: rgba(15, 23, 42, 0.15);
+        --ink: #17191f;
+        --paper: #fffdf8;
+        --mist: #f7f1e5;
+        --card: #fff;
+        --line: #ead9bb;
+        --deep: #3f2614;
+        --copper: #b85c2a;
+        --amber: #ea9f52;
+        --olive: #6d7c45;
+        --rose: #9f4d3f;
+        --shadow: rgba(63, 38, 20, 0.12);
       }
 
       * { box-sizing: border-box; }
 
       body {
         margin: 0;
+        color: var(--ink);
         font-family: "Sora", "Segoe UI", sans-serif;
-        color: var(--midnight);
         background:
-          radial-gradient(900px 380px at 10% -5%, #d9f3f0 0%, transparent 60%),
-          radial-gradient(800px 400px at 90% 0%, #f9e8d2 0%, transparent 55%),
-          var(--mist);
+          radial-gradient(900px 420px at 10% -10%, rgba(234, 159, 82, 0.12), transparent 60%),
+          radial-gradient(800px 400px at 92% 0%, rgba(109, 124, 69, 0.1), transparent 55%),
+          var(--paper);
       }
 
-      h1, h2 { margin: 0; font-family: "Playfair Display", "Times New Roman", serif; }
-      p { margin: 0; line-height: 1.6; }
-      a { color: inherit; text-decoration: none; }
+      h1, h2, h3 {
+        margin: 0;
+        font-family: "Playfair Display", "Times New Roman", serif;
+        color: #2c190f;
+      }
 
-      .page { min-height: 100vh; display: flex; flex-direction: column; }
+      p { margin: 0; line-height: 1.65; }
+      button, input, textarea { font: inherit; }
+
+      .page { min-height: 100vh; }
       .nav {
+        padding: 24px 6vw 10px;
         display: flex;
-        align-items: center;
         justify-content: space-between;
-        padding: 24px 6vw;
+        align-items: center;
       }
-      .logo { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-      .nav-links { display: flex; gap: 20px; font-size: 0.95rem; }
-      .pill {
-        padding: 10px 18px;
-        border-radius: 999px;
-        border: 1px solid var(--slate);
+
+      .logo {
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: var(--copper);
+      }
+
+      .badge {
         display: inline-flex;
         align-items: center;
         gap: 8px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: #fff7ec;
+        border: 1px solid var(--line);
+        color: #7f4a26;
         font-weight: 600;
-        background: #fff;
-        box-shadow: 0 10px 22px var(--shadow);
       }
 
       .hero {
+        padding: 20px 6vw 28px;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 32px;
-        padding: 30px 6vw 60px;
-        align-items: center;
+        grid-template-columns: minmax(320px, 1.4fr) minmax(260px, 0.8fr);
+        gap: 22px;
       }
 
-      .hero h1 { font-size: clamp(2.6rem, 4vw, 4rem); line-height: 1.05; }
-      .hero p { margin: 16px 0 26px; max-width: 520px; }
+      .hero-card,
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        box-shadow: 0 20px 42px var(--shadow);
+      }
 
       .hero-card {
-        background: #fff;
-        border-radius: 24px;
-        padding: 26px;
-        box-shadow: 0 24px 40px var(--shadow);
-        border: 1px solid #d8e0ec;
+        padding: 34px;
+        background:
+          linear-gradient(135deg, rgba(255, 248, 238, 0.94), rgba(255, 255, 255, 0.98)),
+          var(--card);
       }
 
-      .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
-      .button-primary {
-        border: none;
-        background: var(--aqua);
-        color: #0b1b1c;
-        padding: 12px 20px;
+      .hero h1 {
+        font-size: clamp(2.5rem, 5vw, 4.4rem);
+        line-height: 0.95;
+        margin-bottom: 14px;
+      }
+
+      .hero p {
+        max-width: 680px;
+        color: #5f5146;
+      }
+
+      .hero-grid {
+        display: grid;
+        gap: 12px;
+        margin-top: 22px;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+
+      .metric {
+        padding: 18px;
+        border-radius: 20px;
+        background: #fffbf4;
+        border: 1px solid #f0dfbf;
+      }
+
+      .metric strong {
+        display: block;
+        font-size: 1.7rem;
+        color: var(--deep);
+      }
+
+      .metric span {
+        display: block;
+        margin-top: 6px;
+        color: #6c5a4c;
+      }
+
+      .side-card {
+        padding: 26px;
+        background: linear-gradient(180deg, #fff8ef, #fffefc);
+      }
+
+      .side-card h3 {
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+      }
+
+      .side-list {
+        display: grid;
+        gap: 12px;
+        margin-top: 18px;
+      }
+
+      .side-item {
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid #efe1c7;
+      }
+
+      .section {
+        padding: 8px 6vw 34px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 420px) minmax(420px, 1fr);
+        gap: 22px;
+      }
+
+      .panel {
+        padding: 24px;
+      }
+
+      .panel h2 {
+        font-size: 2rem;
+        margin-bottom: 8px;
+      }
+
+      .muted { color: #76675a; }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 18px;
+      }
+
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+
+      .field.full {
+        grid-column: 1 / -1;
+      }
+
+      label {
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: #543b2b;
+      }
+
+      input, textarea {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid #ddc9a7;
+        border-radius: 16px;
+        background: #fffdf8;
+      }
+
+      textarea {
+        min-height: 96px;
+        resize: vertical;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 18px;
+      }
+
+      .button-primary,
+      .button-secondary,
+      .button-ghost {
         border-radius: 999px;
+        padding: 12px 18px;
         font-weight: 700;
         cursor: pointer;
       }
+
+      .button-primary {
+        border: none;
+        background: linear-gradient(135deg, var(--copper), #8d3317);
+        color: white;
+      }
+
       .button-secondary {
-        border: 1px solid var(--slate);
-        background: #fff;
-        color: var(--slate);
-        padding: 12px 20px;
+        border: 1px solid #d9be95;
+        background: #fff4df;
+        color: #8d4a1d;
+      }
+
+      .button-ghost {
+        border: 1px solid #e8d8c0;
+        background: white;
+        color: #593825;
+      }
+
+      .status {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #fff7ed;
+        border: 1px solid #f0dcc0;
+        color: #8d4d20;
+      }
+
+      .status.error {
+        background: #fff1ee;
+        border-color: #f0c6bb;
+        color: #a03f34;
+      }
+
+      .list {
+        display: grid;
+        gap: 14px;
+        margin-top: 18px;
+      }
+
+      .company-card,
+      .filing-card,
+      .analysis-card {
+        padding: 18px;
+        border-radius: 20px;
+        background: #fffdf9;
+        border: 1px solid #ebdcc2;
+      }
+
+      .company-card.active {
+        border-color: #d69b63;
+        box-shadow: inset 0 0 0 1px rgba(214, 155, 99, 0.6);
+      }
+
+      .card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .pill {
+        padding: 6px 10px;
         border-radius: 999px;
+        background: #fff1dd;
+        color: #8f4e21;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      .mini {
+        font-size: 0.88rem;
+        color: #6d625a;
+      }
+
+      .tag-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+
+      .tag {
+        border-radius: 999px;
+        background: #f9f0de;
+        border: 1px solid #ead7b7;
+        color: #6b4b36;
+        padding: 6px 10px;
+        font-size: 0.8rem;
         font-weight: 600;
-        cursor: pointer;
       }
 
-      .input {
-        width: 100%;
-        padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid #cbd5e1;
+      .two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
       }
 
-      .list { display: grid; gap: 10px; }
-      .muted { color: #52607a; font-size: 0.9rem; }
-      .footer { padding: 24px 6vw 40px; font-size: 0.9rem; color: #3a445a; }
+      ul {
+        margin: 10px 0 0 20px;
+        padding: 0;
+      }
+
+      li + li {
+        margin-top: 6px;
+      }
+
+      .empty {
+        padding: 20px;
+        border-radius: 18px;
+        border: 1px dashed #dcc4a0;
+        background: #fffcf5;
+        color: #78695a;
+      }
+
+      @media (max-width: 1020px) {
+        .hero,
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
 
       @media (max-width: 720px) {
-        .nav { flex-direction: column; align-items: flex-start; gap: 16px; }
-        .nav-links { flex-wrap: wrap; }
+        .form-grid,
+        .two-col {
+          grid-template-columns: 1fr;
+        }
       }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -117,132 +359,524 @@
   <body>
     <div class="page">
       <nav class="nav">
-        <div class="logo">Ledger Lens</div>
-        <div class="nav-links">
-          <a href="/upload.html">Upload</a>
-          <a href="/insights.html">Insights</a>
-        </div>
-        <span class="pill">Secure Login</span>
+        <div class="logo">Company Financial Analysis</div>
+        <div class="badge">AI-assisted company results, commentary, and peer analysis</div>
       </nav>
 
       <section class="hero">
-        <div>
-          <h1>Turn raw statements into clear decisions.</h1>
+        <div class="hero-card">
+          <h1>Company Financial Analysis</h1>
           <p>
-            Sign in to store your uploads, analyze statements with AI, and get spending insights in minutes.
+            Track quarterly and annual results, management commentary, investor presentations, and annual reports to
+            understand what is improving, what is weakening, and how each company compares with its peers.
           </p>
-          <div class="actions">
-            <a class="button-secondary" href="/upload.html">Go to upload</a>
+          <div class="hero-grid">
+            <div class="metric">
+              <strong>Current picture</strong>
+              <span>Summarize what the latest results say about the business right now.</span>
+            </div>
+            <div class="metric">
+              <strong>What changed</strong>
+              <span>Highlight positives, negatives, and the shifts from the previous period.</span>
+            </div>
+            <div class="metric">
+              <strong>Peer position</strong>
+              <span>Compare the company’s latest performance and commentary with peers.</span>
+            </div>
           </div>
         </div>
-        <div class="hero-card">
-          <h2>Sign in</h2>
-          <p class="muted">Register with email + password, then verify OTP to continue.</p>
-          <div class="list" style="margin-top: 14px;">
-            <input class="input" type="email" id="email" placeholder="Email" />
-            <input class="input" type="password" id="password" placeholder="Password" />
-            <input class="input" type="text" id="otp" placeholder="Enter OTP from email" />
+
+        <div class="hero-card side-card">
+          <h3>Built for Indian listed companies</h3>
+          <p class="muted">
+            The research flow is being shaped around Indian listed companies first, using result announcements, exchange
+            disclosures, annual reports, investor presentations, and company commentary as source evidence.
+          </p>
+          <div class="side-list">
+            <div class="side-item"><strong>Primary sources:</strong> NSE, BSE, annual reports, investor presentations, and company IR pages</div>
+            <div class="side-item"><strong>Research output:</strong> positives, negatives, watch items, and overall business situation</div>
+            <div class="side-item"><strong>Peer context:</strong> compare revenue, margins, growth quality, and management tone</div>
           </div>
-          <div class="actions">
-            <button class="button-primary" type="button" id="registerButton">Register</button>
-            <button class="button-secondary" type="button" id="loginButton">Login</button>
-            <button class="button-secondary" type="button" id="logoutButton">Logout</button>
-            <button class="button-secondary" type="button" id="verifyButton">Verify OTP</button>
-          </div>
-          <p class="muted" id="authStatus" style="margin-top: 8px;"></p>
         </div>
       </section>
 
-      <footer class="footer">
-        <p>Ledger Lens is a working prototype. Add `OPENAI_API_KEY` and `SESSION_SECRET` for production use.</p>
-      </footer>
+      <section class="section">
+        <div class="grid">
+          <div class="panel">
+            <h2>Coverage Universe</h2>
+            <p class="muted">Add Indian listed companies you want to track, define peer sets, and build your research universe.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="ticker">Ticker</label>
+                <input id="ticker" placeholder="TCS" />
+              </div>
+              <div class="field">
+                <label for="companyName">Company name</label>
+                <input id="companyName" placeholder="Tata Consultancy Services" />
+              </div>
+              <div class="field">
+                <label for="exchange">Exchange</label>
+                <input id="exchange" placeholder="NSE / BSE" />
+              </div>
+              <div class="field">
+                <label for="sector">Sector</label>
+                <input id="sector" placeholder="IT Services" />
+              </div>
+              <div class="field">
+                <label for="peerGroup">Peer group</label>
+                <input id="peerGroup" placeholder="Indian IT Services" />
+              </div>
+              <div class="field">
+                <label for="peerTickers">Peer tickers</label>
+                <input id="peerTickers" placeholder="INFY, WIPRO, HCLTECH" />
+              </div>
+              <div class="field full">
+                <label for="irUrl">Investor relations URL</label>
+                <input id="irUrl" placeholder="https://investor.example.com" />
+              </div>
+              <div class="field full">
+                <label for="companyNotes">Notes</label>
+                <textarea id="companyNotes" placeholder="Coverage notes, thesis, or custom instructions"></textarea>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="button-primary" id="saveCompanyButton">Save company</button>
+              <button class="button-secondary" id="refreshCompaniesButton">Refresh companies</button>
+            </div>
+            <div id="companyStatus"></div>
+
+            <div class="list" id="companyList"></div>
+          </div>
+
+          <div class="panel">
+            <h2 id="detailTitle">Select a company</h2>
+            <p class="muted" id="detailSubtitle">Review results, source documents, and company financial analysis from one workspace.</p>
+
+            <div class="actions">
+              <button class="button-primary" id="fetchFilingsButton" disabled>Fetch latest source documents</button>
+              <button class="button-secondary" id="analyzeLatestButton" disabled>Analyze company now</button>
+              <button class="button-secondary" id="comparePeersButton" disabled>Compare with peers</button>
+            </div>
+
+            <div class="form-grid" style="margin-top: 16px;">
+              <div class="field full">
+                <label for="manualFilingUrl">Manual source URL</label>
+                <input id="manualFilingUrl" placeholder="https://www.company.com/investors/q4-fy26-results.pdf" />
+              </div>
+              <div class="field">
+                <label for="manualFilingType">Document type</label>
+                <input id="manualFilingType" placeholder="Quarterly Results / Investor Presentation" />
+              </div>
+              <div class="field">
+                <label for="manualPeriodLabel">Period label</label>
+                <input id="manualPeriodLabel" placeholder="Q4 FY26 Results" />
+              </div>
+              <div class="field">
+                <label for="manualFilingDate">Filing date</label>
+                <input id="manualFilingDate" placeholder="2026-02-02" />
+              </div>
+              <div class="field">
+                <label for="manualSourceName">Source name</label>
+                <input id="manualSourceName" placeholder="NSE / BSE / Investor Relations" />
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="button-ghost" id="addManualFilingButton" disabled>Save manual source</button>
+            </div>
+
+            <div id="detailStatus"></div>
+
+            <div class="list" id="companySummary"></div>
+            <div class="list" id="filingList"></div>
+            <div class="list" id="comparisonList"></div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <script>
-      const authStatus = document.getElementById("authStatus");
-      const isFileProtocol = window.location.protocol === "file:";
-      if (isFileProtocol) {
-        authStatus.textContent = "Open this app via http://localhost:3000 (not file://) so sign-in works.";
-      }
+      const companyList = document.getElementById("companyList");
+      const companyStatus = document.getElementById("companyStatus");
+      const detailStatus = document.getElementById("detailStatus");
+      const detailTitle = document.getElementById("detailTitle");
+      const detailSubtitle = document.getElementById("detailSubtitle");
+      const companySummary = document.getElementById("companySummary");
+      const filingList = document.getElementById("filingList");
+      const comparisonList = document.getElementById("comparisonList");
+
+      const saveCompanyButton = document.getElementById("saveCompanyButton");
+      const refreshCompaniesButton = document.getElementById("refreshCompaniesButton");
+      const fetchFilingsButton = document.getElementById("fetchFilingsButton");
+      const analyzeLatestButton = document.getElementById("analyzeLatestButton");
+      const comparePeersButton = document.getElementById("comparePeersButton");
+      const addManualFilingButton = document.getElementById("addManualFilingButton");
+
+      let companies = [];
+      let selectedCompanyId = null;
+      let selectedCompanyDetail = null;
 
       async function api(path, options = {}) {
-        const res = await fetch(path, {
+        const response = await fetch(path, {
           headers: { "Content-Type": "application/json" },
-          credentials: "include",
           ...options,
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          return { error: data.error || `Request failed (${res.status})` };
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || `Request failed (${response.status})`);
         }
         return data;
       }
 
-      async function checkAuth() {
-        const data = await api("/api/me");
-        if (data.user) {
-          authStatus.textContent = `Signed in as ${data.user.email}`;
+      function setStatus(element, message, isError = false) {
+        if (!message) {
+          element.innerHTML = "";
+          return;
+        }
+        element.innerHTML = `<div class="status${isError ? " error" : ""}">${message}</div>`;
+      }
+
+      function getFieldValue(id) {
+        return document.getElementById(id).value.trim();
+      }
+
+      function renderCompanies() {
+        if (!companies.length) {
+          companyList.innerHTML = '<div class="empty">No companies saved yet. Add your first company to begin the research workflow.</div>';
+          return;
+        }
+
+        companyList.innerHTML = companies.map((company) => `
+          <div class="company-card ${company.id === selectedCompanyId ? "active" : ""}">
+            <div class="card-header">
+              <div>
+                <h3>${company.name}</h3>
+                <div class="mini">${company.ticker}${company.exchange ? ` • ${company.exchange}` : ""}</div>
+              </div>
+              <span class="pill">${company.filingCount || 0} sources</span>
+            </div>
+            <div class="tag-row">
+              ${company.sector ? `<span class="tag">${company.sector}</span>` : ""}
+              ${company.peerGroup ? `<span class="tag">${company.peerGroup}</span>` : ""}
+              ${company.latestFilingDate ? `<span class="tag">Latest source: ${company.latestFilingDate}</span>` : ""}
+            </div>
+            <div class="actions">
+              <button class="button-ghost" onclick="selectCompany('${company.id}')">Review company</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderCompanyDetail() {
+        if (!selectedCompanyDetail) {
+          detailTitle.textContent = "Select a company";
+          detailSubtitle.textContent = "Choose a company from the list to review company financial analysis, source evidence, and peer context.";
+          companySummary.innerHTML = "";
+          filingList.innerHTML = "";
+          comparisonList.innerHTML = "";
+          fetchFilingsButton.disabled = true;
+          analyzeLatestButton.disabled = true;
+          comparePeersButton.disabled = true;
+          addManualFilingButton.disabled = true;
+          return;
+        }
+
+        const company = selectedCompanyDetail.company;
+        detailTitle.textContent = `${company.name} (${company.ticker})`;
+        detailSubtitle.textContent = company.notes || "Coverage workspace for source review, company financial analysis, and peer comparison.";
+
+        fetchFilingsButton.disabled = false;
+        analyzeLatestButton.disabled = selectedCompanyDetail.filings.length === 0;
+        comparePeersButton.disabled = false;
+        addManualFilingButton.disabled = false;
+
+          const latestCompanyAnalysis = selectedCompanyDetail.latestCompanyAnalysis?.analysis;
+
+          companySummary.innerHTML = `
+            <div class="analysis-card">
+              <div class="card-header">
+                <div>
+                <h3>Company overview</h3>
+                <div class="mini">${company.exchange || "Exchange not set"}${company.sector ? ` • ${company.sector}` : ""}</div>
+              </div>
+              ${company.peerGroup ? `<span class="pill">${company.peerGroup}</span>` : ""}
+            </div>
+            <div class="tag-row">
+              ${(company.peerTickers || []).map((ticker) => `<span class="tag">${ticker}</span>`).join("") || '<span class="tag">No peers configured</span>'}
+            </div>
+            ${company.investorRelationsUrl ? `<p style="margin-top: 12px;"><strong>IR:</strong> <a href="${company.investorRelationsUrl}" target="_blank" rel="noreferrer">${company.investorRelationsUrl}</a></p>` : ""}
+          </div>
+          ${
+            latestCompanyAnalysis
+              ? `
+                <div class="analysis-card">
+                  <div class="card-header">
+                    <div>
+                      <h3>Current company picture</h3>
+                      <div class="mini">Latest company-level financial analysis across recent source documents</div>
+                    </div>
+                    <span class="pill">${(selectedCompanyDetail.latestCompanyAnalysis?.sourceFilingIds || []).length} sources</span>
+                  </div>
+                  <p style="margin-top: 14px;" class="muted">${latestCompanyAnalysis.currentPicture || latestCompanyAnalysis.overallView || "Analysis available."}</p>
+                  <div class="two-col" style="margin-top: 16px;">
+                    <div>
+                      <h3>Positives</h3>
+                      <ul>${(latestCompanyAnalysis.positives || []).map((item) => `<li>${item}</li>`).join("") || "<li>No positives captured yet.</li>"}</ul>
+                    </div>
+                    <div>
+                      <h3>Negatives</h3>
+                      <ul>${(latestCompanyAnalysis.negatives || []).map((item) => `<li>${item}</li>`).join("") || "<li>No negatives captured yet.</li>"}</ul>
+                    </div>
+                  </div>
+                  ${(latestCompanyAnalysis.watchItems || []).length ? `<h3 style="margin-top: 16px;">Watch items</h3><ul>${latestCompanyAnalysis.watchItems.map((item) => `<li>${item}</li>`).join("")}</ul>` : ""}
+                  ${(latestCompanyAnalysis.managementSignals || []).length ? `<h3 style="margin-top: 16px;">Management signals</h3><ul>${latestCompanyAnalysis.managementSignals.map((item) => `<li>${item}</li>`).join("")}</ul>` : ""}
+                  ${(latestCompanyAnalysis.keyMetrics || []).length ? `
+                    <div class="tag-row" style="margin-top: 16px;">
+                      ${latestCompanyAnalysis.keyMetrics.map((metric) => `<span class="tag">${metric.name}: ${metric.value}</span>`).join("")}
+                    </div>
+                  ` : ""}
+                </div>
+              `
+              : `
+                <div class="empty">
+                  No company-level analysis yet. Fetch source documents and click "Analyze company now" to generate the current picture.
+                </div>
+              `
+          }
+        `;
+
+        if (!selectedCompanyDetail.filings.length) {
+          filingList.innerHTML = '<div class="empty">No source documents saved yet. Fetch source documents or add a manual results/presentation link.</div>';
         } else {
-          authStatus.textContent = "Not signed in";
+          filingList.innerHTML = `
+            <div class="analysis-card">
+              <div class="card-header">
+                <div>
+                  <h3>Source evidence</h3>
+                  <div class="mini">Saved result documents, presentations, annual reports, and exchange disclosures that support the analysis.</div>
+                </div>
+                <span class="pill">${selectedCompanyDetail.filings.length} saved</span>
+              </div>
+            </div>
+          ` + selectedCompanyDetail.filings.map((filing) => {
+            const analysis = filing.analysis;
+            return `
+              <div class="filing-card">
+                <div class="card-header">
+                  <div>
+                    <h3>${filing.filingType}</h3>
+                    <div class="mini">${filing.periodLabel || filing.filingDate || "Saved source document"}</div>
+                  </div>
+                  <span class="pill">${filing.sourceName || "Source"}</span>
+                </div>
+                <div class="tag-row">
+                  ${filing.filingDate ? `<span class="tag">Filed ${filing.filingDate}</span>` : ""}
+                  ${filing.localPath ? `<span class="tag">Saved: ${filing.localPath}</span>` : ""}
+                  ${filing.fiscalYear ? `<span class="tag">FY ${filing.fiscalYear}</span>` : ""}
+                </div>
+                <p style="margin-top: 12px;"><a href="${filing.sourceUrl}" target="_blank" rel="noreferrer">Open source document</a></p>
+                <div class="actions">
+                  <button class="button-secondary" onclick="analyzeFiling('${filing.id}')">Analyze this source</button>
+                </div>
+                ${analysis ? `
+                  <div class="two-col" style="margin-top: 16px;">
+                    <div class="analysis-card">
+                      <h3>Positives</h3>
+                      <ul>${(analysis.positives || []).map((item) => `<li>${item}</li>`).join("")}</ul>
+                    </div>
+                    <div class="analysis-card">
+                      <h3>Negatives</h3>
+                      <ul>${(analysis.negatives || []).map((item) => `<li>${item}</li>`).join("")}</ul>
+                    </div>
+                  </div>
+                  <div class="analysis-card" style="margin-top: 16px;">
+                    <h3>Current situation</h3>
+                    <p class="muted" style="margin-top: 8px;">${analysis.companySummary || analysis.overallView || "Analysis available."}</p>
+                    ${(analysis.watchItems || []).length ? `<h3 style="margin-top: 16px;">Watch items</h3><ul>${analysis.watchItems.map((item) => `<li>${item}</li>`).join("")}</ul>` : ""}
+                  </div>
+                ` : '<div class="empty" style="margin-top: 16px;">This source document is saved locally but not analyzed yet.</div>'}
+              </div>
+            `;
+          }).join("");
+        }
+
+        if (!selectedCompanyDetail.latestPeerComparison?.comparison) {
+          comparisonList.innerHTML = '<div class="empty">No peer comparison yet. Run "Compare with peers" after analyzing the company and its peer source documents.</div>';
+        } else {
+          const comparison = selectedCompanyDetail.latestPeerComparison.comparison;
+          comparisonList.innerHTML = `
+            <div class="analysis-card">
+              <div class="card-header">
+                <div>
+                  <h3>Peer comparison</h3>
+                  <div class="mini">Latest view of the company versus its peers</div>
+                </div>
+                <span class="pill">${selectedCompanyDetail.latestPeerComparison.peerGroup || "Custom peer set"}</span>
+              </div>
+              <div class="two-col" style="margin-top: 16px;">
+                <div>
+                  <h3>Strengths vs peers</h3>
+                  <ul>${(comparison.strengthsVsPeers || []).map((item) => `<li>${item}</li>`).join("")}</ul>
+                </div>
+                <div>
+                  <h3>Weaknesses vs peers</h3>
+                  <ul>${(comparison.weaknessesVsPeers || []).map((item) => `<li>${item}</li>`).join("")}</ul>
+                </div>
+              </div>
+              <div class="analysis-card" style="margin-top: 16px;">
+                <h3>Verdict</h3>
+                <p class="muted" style="margin-top: 8px;">${comparison.overallVerdict || "No verdict returned."}</p>
+              </div>
+            </div>
+          `;
         }
       }
 
-      let pendingRequestId = null;
-      let pendingPasswordHash = null;
+      async function loadCompanies() {
+        try {
+          const data = await api("/api/companies");
+          companies = data.companies || [];
+          renderCompanies();
 
-      document.getElementById("registerButton").addEventListener("click", async () => {
-        const email = document.getElementById("email").value;
-        const password = document.getElementById("password").value;
-        const data = await api("/api/register-init", {
-          method: "POST",
-          body: JSON.stringify({ email, password }),
-        });
-        if (data.error) {
-          authStatus.textContent = data.error;
-          return;
+          if (selectedCompanyId) {
+            const stillExists = companies.find((company) => company.id === selectedCompanyId);
+            if (stillExists) {
+              await selectCompany(selectedCompanyId, false);
+            } else {
+              selectedCompanyId = null;
+              selectedCompanyDetail = null;
+              renderCompanyDetail();
+            }
+          }
+        } catch (error) {
+          setStatus(companyStatus, error.message, true);
         }
-        pendingRequestId = data.requestId;
-        pendingPasswordHash = data.passwordHash;
-        authStatus.textContent = "OTP sent. Check your email and enter the code (valid for 10 minutes).";
-      });
+      }
 
-      document.getElementById("loginButton").addEventListener("click", async () => {
-        const email = document.getElementById("email").value;
-        const password = document.getElementById("password").value;
-        const data = await api("/api/login", {
-          method: "POST",
-          body: JSON.stringify({ email, password }),
-        });
-        authStatus.textContent = data.error || `Signed in as ${data.email}`;
-        if (!data.error) window.location.href = "/upload.html";
-      });
-
-      document.getElementById("verifyButton").addEventListener("click", async () => {
-        const email = document.getElementById("email").value;
-        const otp = document.getElementById("otp").value;
-        if (!pendingRequestId || !pendingPasswordHash) {
-          authStatus.textContent = "Please request an OTP first.";
-          return;
+      async function selectCompany(companyId, showStatus = true) {
+        try {
+          selectedCompanyId = companyId;
+          renderCompanies();
+          const details = await api(`/api/companies/${companyId}`);
+          selectedCompanyDetail = details;
+          renderCompanyDetail();
+          if (showStatus) {
+            setStatus(detailStatus, `Loaded ${details.company.name}.`);
+          }
+        } catch (error) {
+          setStatus(detailStatus, error.message, true);
         }
-        const data = await api("/api/register-verify", {
-          method: "POST",
-          body: JSON.stringify({
-            email,
-            otp,
-            requestId: pendingRequestId,
-            passwordHash: pendingPasswordHash,
-          }),
-        });
-        authStatus.textContent = data.error || `Signed in as ${data.email}`;
-        if (!data.error) window.location.href = "/upload.html";
-      });
+      }
 
-      document.getElementById("logoutButton").addEventListener("click", async () => {
-        await api("/api/logout", { method: "POST" });
-        authStatus.textContent = "Not signed in";
-      });
+      async function saveCompany() {
+        try {
+          const payload = {
+            ticker: getFieldValue("ticker"),
+            name: getFieldValue("companyName"),
+            exchange: getFieldValue("exchange"),
+            sector: getFieldValue("sector"),
+            peerGroup: getFieldValue("peerGroup"),
+            peerTickers: getFieldValue("peerTickers"),
+            investorRelationsUrl: getFieldValue("irUrl"),
+            notes: getFieldValue("companyNotes"),
+          };
+          const data = await api("/api/companies", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          setStatus(companyStatus, `${data.company.name} saved.`);
+          await loadCompanies();
+          await selectCompany(data.company.id, false);
+        } catch (error) {
+          setStatus(companyStatus, error.message, true);
+        }
+      }
 
-      checkAuth();
+      async function fetchFilings() {
+        if (!selectedCompanyId) return;
+        try {
+          setStatus(detailStatus, "Fetching latest source documents...");
+          await api(`/api/companies/${selectedCompanyId}/fetch-sources`, {
+            method: "POST",
+            body: JSON.stringify({ maxSources: 4 }),
+          });
+          await selectCompany(selectedCompanyId, false);
+          await loadCompanies();
+          setStatus(detailStatus, "Latest source documents downloaded and saved locally.");
+        } catch (error) {
+          setStatus(detailStatus, error.message, true);
+        }
+      }
+
+      async function addManualFiling() {
+        if (!selectedCompanyId) return;
+        try {
+          setStatus(detailStatus, "Saving manual source URL...");
+          await api(`/api/companies/${selectedCompanyId}/manual-filing`, {
+            method: "POST",
+            body: JSON.stringify({
+              sourceUrl: getFieldValue("manualFilingUrl"),
+              filingType: getFieldValue("manualFilingType"),
+              periodLabel: getFieldValue("manualPeriodLabel"),
+              filingDate: getFieldValue("manualFilingDate"),
+              sourceName: getFieldValue("manualSourceName"),
+            }),
+          });
+          await selectCompany(selectedCompanyId, false);
+          await loadCompanies();
+          setStatus(detailStatus, "Manual source document downloaded and saved.");
+        } catch (error) {
+          setStatus(detailStatus, error.message, true);
+        }
+      }
+
+      async function analyzeLatest() {
+        if (!selectedCompanyId) return;
+        try {
+          setStatus(detailStatus, "Analyzing the latest company source set with the LLM...");
+          await api(`/api/companies/${selectedCompanyId}/analyze-latest`, { method: "POST" });
+          await selectCompany(selectedCompanyId, false);
+          setStatus(detailStatus, "Company financial analysis updated.");
+        } catch (error) {
+          setStatus(detailStatus, error.message, true);
+        }
+      }
+
+      async function analyzeFiling(filingId) {
+        try {
+          setStatus(detailStatus, "Analyzing source document...");
+          await api(`/api/filings/${filingId}/analyze`, { method: "POST" });
+          await selectCompany(selectedCompanyId, false);
+          setStatus(detailStatus, "Company financial analysis saved.");
+        } catch (error) {
+          setStatus(detailStatus, error.message, true);
+        }
+      }
+
+      async function comparePeers() {
+        if (!selectedCompanyId) return;
+        try {
+          setStatus(detailStatus, "Comparing the company with peers...");
+          await api(`/api/companies/${selectedCompanyId}/compare-peers`, { method: "POST" });
+          await selectCompany(selectedCompanyId, false);
+          setStatus(detailStatus, "Peer comparison saved.");
+        } catch (error) {
+          setStatus(detailStatus, error.message, true);
+        }
+      }
+
+      saveCompanyButton.addEventListener("click", saveCompany);
+      refreshCompaniesButton.addEventListener("click", loadCompanies);
+      fetchFilingsButton.addEventListener("click", fetchFilings);
+      analyzeLatestButton.addEventListener("click", analyzeLatest);
+      comparePeersButton.addEventListener("click", comparePeers);
+      addManualFilingButton.addEventListener("click", addManualFiling);
+
+      window.selectCompany = selectCompany;
+      window.analyzeFiling = analyzeFiling;
+
+      loadCompanies();
+      renderCompanyDetail();
     </script>
   </body>
 </html>

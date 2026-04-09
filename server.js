@@ -1,158 +1,65 @@
 require("dotenv").config();
 const express = require("express");
-const session = require("express-session");
-const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
-const bcrypt = require("bcryptjs");
-const { parse } = require("csv-parse/sync");
 const OpenAI = require("openai");
 const { getDb } = require("./db");
-const Stripe = require("stripe");
-const nodemailer = require("nodemailer");
 
 const app = express();
 const port = process.env.PORT || 3000;
 
-const dataDir = path.join(__dirname, "data");
-const uploadDir = path.join(dataDir, "uploads");
+const rootDir = __dirname;
+const dataDir = path.join(rootDir, "data");
+const companyFilingsDir = path.join(dataDir, "company-filings");
+const webUserAgent =
+  process.env.WEB_USER_AGENT || "Company Financial Analysis Research App/1.0 mukka.nikhil@gmail.com";
 
-fs.mkdirSync(uploadDir, { recursive: true });
+fs.mkdirSync(companyFilingsDir, { recursive: true });
 
-const sessionSecret = process.env.SESSION_SECRET || "dev_session_secret_change_me";
-const stripeSecretKey = process.env.STRIPE_SECRET_KEY || "";
-const stripePublishableKey = process.env.STRIPE_PUBLISHABLE_KEY || "";
-const stripe = stripeSecretKey ? new Stripe(stripeSecretKey) : null;
-const smtpEmail = process.env.SMTP_EMAIL || "";
-const smtpAppPassword = process.env.SMTP_APP_PASSWORD || "";
-
-const mailer = smtpEmail && smtpAppPassword
-  ? nodemailer.createTransport({
-      service: "gmail",
-      auth: { user: smtpEmail, pass: smtpAppPassword },
-    })
-  : null;
-
-app.use(express.json({ limit: "2mb" }));
-app.use(
-  session({
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: "lax" },
-  })
-);
-
-app.use(express.static(__dirname));
+app.use(express.json({ limit: "4mb" }));
+app.use(express.static(rootDir));
 
 app.get("/", (_req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+  res.sendFile(path.join(rootDir, "index.html"));
 });
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
-  filename: (_req, file, cb) => {
-    const id = crypto.randomUUID();
-    const ext = path.extname(file.originalname) || ".dat";
-    cb(null, `${id}${ext}`);
-  },
+app.get(["/upload.html", "/insights.html", "/experts.html"], (_req, res) => {
+  res.redirect("/");
 });
 
-const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.includes("pdf") && !file.mimetype.includes("csv")) {
-      cb(new Error("Only CSV or PDF files are allowed."));
-      return;
-    }
-    cb(null, true);
-  },
-});
+function nowIso() {
+  return new Date().toISOString();
+}
 
-function requireAuth(req, res, next) {
-  if (!req.session.userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
+function safeJsonParse(value, fallback) {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value);
+  } catch (_error) {
+    return fallback;
   }
-  next();
 }
 
-function normalizeHeader(value) {
+function sanitizePathPart(value) {
   return String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
 }
 
-function buildCsvMapping(headers) {
-  const normalized = headers.map((header) => ({
-    header,
-    key: normalizeHeader(header),
-  }));
-
-  const pick = (candidates) => {
-    for (const candidate of candidates) {
-      const found = normalized.find((h) => h.key.includes(candidate));
-      if (found) return found.header;
-    }
-    return null;
-  };
-
-  return {
-    date: pick(["date", "transactiondate", "posteddate"]),
-    description: pick(["description", "memo", "details", "narrative", "transactiondescription"]),
-    amount: pick(["amount", "transactionamount", "amt", "amountusd", "value"]),
-    debit: pick(["debit", "withdrawal", "dr", "outflow"]),
-    credit: pick(["credit", "deposit", "cr", "inflow"]),
-    balance: pick(["balance", "runningbalance", "endingbalance"]),
-    currency: pick(["currency", "curr"]),
-  };
-}
-
-function parseAmount(raw) {
-  return parseFloat(String(raw || "").replace(/[^0-9.-]/g, "")) || 0;
-}
-
-function normalizeCsvRecords(records, mapping, statementId) {
-  return records
-    .map((record, index) => {
-      const date = mapping.date ? record[mapping.date] : record.Date || record.date || "";
-      const description =
-        (mapping.description && record[mapping.description]) ||
-        record.Description ||
-        record.description ||
-        record.Memo ||
-        record.memo ||
-        record["Transaction Description"] ||
-        `Transaction ${index + 1}`;
-
-      const amountRaw = mapping.amount ? record[mapping.amount] : record.Amount || record.amount || "";
-      const debitRaw = mapping.debit ? record[mapping.debit] : record.Debit || record.debit || "";
-      const creditRaw = mapping.credit ? record[mapping.credit] : record.Credit || record.credit || "";
-
-      let amount = 0;
-      if (amountRaw !== "" && amountRaw !== undefined) {
-        amount = parseAmount(amountRaw);
-      } else if (debitRaw !== "" || creditRaw !== "") {
-        const debit = parseAmount(debitRaw);
-        const credit = parseAmount(creditRaw);
-        amount = credit - debit;
-      }
-
-      return {
-        id: crypto
-          .createHash("sha256")
-          .update(`${statementId}-${date}-${description}-${amount}`)
-          .digest("hex")
-          .slice(0, 16),
-        date,
-        description,
-        amount,
-        raw: record,
-      };
-    })
-    .filter((tx) => tx.description);
+function stripHtml(html) {
+  return String(html || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function extractOutputText(response) {
@@ -172,521 +79,863 @@ function extractOutputText(response) {
   return "";
 }
 
-async function analyzeWithOpenAI({ transactions, fileMeta, feedback }) {
+async function fetchRemoteJson(url) {
+  const response = await fetch(url, {
+    headers: {
+      "User-Agent": webUserAgent,
+      Accept: "application/json,text/plain,*/*",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request failed (${response.status}) for ${url}`);
+  }
+
+  return response.json();
+}
+
+async function fetchRemoteText(url) {
+  const response = await fetch(url, {
+    headers: {
+      "User-Agent": webUserAgent,
+      Accept: "text/html,text/plain,*/*",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request failed (${response.status}) for ${url}`);
+  }
+
+  return response.text();
+}
+
+function inferSourceMetadataFromUrl(sourceUrl) {
+  const normalizedUrl = String(sourceUrl || "").toLowerCase();
+  const periodLabel = normalizedUrl.includes("annual")
+    ? "Annual Report"
+    : normalizedUrl.includes("quarter") || normalizedUrl.includes("q1") || normalizedUrl.includes("q2") || normalizedUrl.includes("q3") || normalizedUrl.includes("q4")
+      ? "Quarterly Results"
+      : "Corporate Update";
+
+  return {
+    filingType: periodLabel,
+    periodLabel,
+    fiscalQuarter: periodLabel === "Quarterly Results" ? "Quarterly" : "Annual",
+    sourceName: normalizedUrl.includes("nseindia")
+      ? "NSE"
+      : normalizedUrl.includes("bseindia")
+        ? "BSE"
+        : "Investor Relations",
+  };
+}
+
+async function fetchLatestIndianSourcesForCompany(company, maxSources = 4) {
+  const symbol = sanitizePathPart(company.ticker).toUpperCase();
+  if (!symbol) {
+    throw new Error("Ticker is required to fetch Indian company source documents.");
+  }
+
+  const sourceCandidates = [
+    {
+      filingType: "Latest Results Page",
+      periodLabel: "NSE Financial Results",
+      fiscalQuarter: "Quarterly",
+      sourceName: "NSE",
+      sourceUrl: `https://www.nseindia.com/companies-listing/corporate-filings-financial-results?symbol=${encodeURIComponent(symbol)}&tabIndex=equity`,
+      contentType: "text/html",
+    },
+    {
+      filingType: "Company Quote Page",
+      periodLabel: "NSE Company Quote",
+      fiscalQuarter: "",
+      sourceName: "NSE",
+      sourceUrl: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`,
+      contentType: "text/html",
+    },
+  ];
+
+  if (company.investorRelationsUrl) {
+    sourceCandidates.unshift({
+      filingType: "Investor Relations",
+      periodLabel: "Investor Relations Source",
+      fiscalQuarter: "",
+      sourceName: "Investor Relations",
+      sourceUrl: company.investorRelationsUrl,
+      contentType: "text/html",
+    });
+  }
+
+  return sourceCandidates.slice(0, maxSources);
+}
+
+async function upsertCompany(db, payload) {
+  const timestamp = nowIso();
+  const ticker = String(payload.ticker || "").trim().toUpperCase();
+  const name = String(payload.name || "").trim();
+  const peerTickers = Array.isArray(payload.peerTickers)
+    ? payload.peerTickers.map((item) => String(item).trim().toUpperCase()).filter(Boolean)
+    : String(payload.peerTickers || "")
+        .split(",")
+        .map((item) => item.trim().toUpperCase())
+        .filter(Boolean);
+
+  if (!ticker || !name) {
+    throw new Error("Company ticker and company name are required.");
+  }
+
+  const existing = await db.get("SELECT id FROM companies WHERE ticker = ?", ticker);
+  if (existing) {
+    await db.run(
+      `UPDATE companies
+       SET name = ?, exchange = ?, sector = ?, peer_group = ?, peer_tickers_json = ?, investor_relations_url = ?, notes = ?, updated_at = ?
+       WHERE id = ?`,
+      name,
+      payload.exchange || "",
+      payload.sector || "",
+      payload.peerGroup || "",
+      JSON.stringify(peerTickers),
+      payload.investorRelationsUrl || "",
+      payload.notes || "",
+      timestamp,
+      existing.id
+    );
+    return db.get("SELECT * FROM companies WHERE id = ?", existing.id);
+  }
+
+  const id = crypto.randomUUID();
+  await db.run(
+    `INSERT INTO companies
+     (id, ticker, name, exchange, sector, peer_group, peer_tickers_json, investor_relations_url, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
+    ticker,
+    name,
+    payload.exchange || "",
+    payload.sector || "",
+    payload.peerGroup || "",
+    JSON.stringify(peerTickers),
+    payload.investorRelationsUrl || "",
+    payload.notes || "",
+    timestamp,
+    timestamp
+  );
+
+  return db.get("SELECT * FROM companies WHERE id = ?", id);
+}
+
+async function saveDownloadedFiling(db, company, filing) {
+  const timestamp = nowIso();
+  const existing = filing.accessionNumber
+    ? await db.get(
+        "SELECT * FROM company_filings WHERE company_id = ? AND accession_number = ?",
+        company.id,
+        filing.accessionNumber
+      )
+    : await db.get(
+        "SELECT * FROM company_filings WHERE company_id = ? AND source_url = ?",
+        company.id,
+        filing.sourceUrl
+      );
+
+  if (existing?.local_path && fs.existsSync(path.join(rootDir, existing.local_path))) {
+    return existing;
+  }
+
+  const downloadedText = await fetchRemoteText(filing.sourceUrl);
+  const filingText = stripHtml(downloadedText).slice(0, 180000);
+  const companyDir = path.join(companyFilingsDir, sanitizePathPart(company.ticker));
+  fs.mkdirSync(companyDir, { recursive: true });
+
+  const localFileName = `${sanitizePathPart(
+    filing.accessionNumber || `${filing.filingType}-${filing.filingDate || timestamp}`
+  )}.html`;
+  const localFullPath = path.join(companyDir, localFileName);
+  fs.writeFileSync(localFullPath, downloadedText, "utf8");
+
+  const localPath = path.relative(rootDir, localFullPath);
+
+  if (existing) {
+    await db.run(
+      `UPDATE company_filings
+       SET filing_type = ?, period_label = ?, fiscal_year = ?, fiscal_quarter = ?, filing_date = ?, source_name = ?, source_url = ?,
+           local_path = ?, content_type = ?, filing_text = ?, status = ?, updated_at = ?
+       WHERE id = ?`,
+      filing.filingType,
+      filing.periodLabel || "",
+      filing.fiscalYear || null,
+      filing.fiscalQuarter || "",
+      filing.filingDate || "",
+      filing.sourceName || "Manual",
+      filing.sourceUrl,
+      localPath,
+      filing.contentType || "text/html",
+      filingText,
+      "saved",
+      timestamp,
+      existing.id
+    );
+    return db.get("SELECT * FROM company_filings WHERE id = ?", existing.id);
+  }
+
+  const id = crypto.randomUUID();
+  await db.run(
+    `INSERT INTO company_filings
+     (id, company_id, filing_type, period_label, fiscal_year, fiscal_quarter, accession_number, filing_date, source_name, source_url,
+      local_path, content_type, filing_text, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
+    company.id,
+    filing.filingType,
+    filing.periodLabel || "",
+    filing.fiscalYear || null,
+    filing.fiscalQuarter || "",
+    filing.accessionNumber || "",
+    filing.filingDate || "",
+    filing.sourceName || "Manual",
+    filing.sourceUrl,
+    localPath,
+    filing.contentType || "text/html",
+    filingText,
+    "saved",
+    timestamp,
+    timestamp
+  );
+
+  return db.get("SELECT * FROM company_filings WHERE id = ?", id);
+}
+
+function mapCompanyRow(row) {
+  return {
+    id: row.id,
+    ticker: row.ticker,
+    name: row.name,
+    exchange: row.exchange || "",
+    sector: row.sector || "",
+    peerGroup: row.peer_group || "",
+    peerTickers: safeJsonParse(row.peer_tickers_json, []),
+    investorRelationsUrl: row.investor_relations_url || "",
+    notes: row.notes || "",
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapFilingRow(row) {
+  return {
+    id: row.id,
+    companyId: row.company_id,
+    filingType: row.filing_type,
+    periodLabel: row.period_label,
+    fiscalYear: row.fiscal_year,
+    fiscalQuarter: row.fiscal_quarter,
+    accessionNumber: row.accession_number,
+    filingDate: row.filing_date,
+    sourceName: row.source_name,
+    sourceUrl: row.source_url,
+    localPath: row.local_path,
+    contentType: row.content_type,
+    status: row.status,
+    analysis: safeJsonParse(row.analysis_json, null),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+async function analyzeCompanyFiling(company, filing) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    return {
-      error: "Missing OPENAI_API_KEY. Set it in your environment to run analysis.",
-    };
+    throw new Error("Missing OPENAI_API_KEY. Add it to .env before running analysis.");
   }
 
   const client = new OpenAI({ apiKey });
   const model = process.env.OPENAI_MODEL || "gpt-5-mini";
+  const prompt = `
+You are a sell-side style equity research analyst.
 
-  const feedbackText = feedback.length
-    ? `User overrides to respect: ${feedback.map((f) => `${f.transaction_id || f.transactionId}: ${f.category}`).join("; ")}`
-    : "No overrides.";
+Analyze the company financial source material below and return strict JSON only.
 
-  const basePrompt = `You are a financial analyst. Categorize every transaction and return JSON only.\n\n${feedbackText}\n\nReturn JSON with:\n- transactions: array of {id,date,description,amount,category,confidence,notes}\n- summary: {total_income,total_expense,net,top_categories:[{category,total}]}\n- suggestions: {streamline:[...], investments:[...]}\n\nCategories must be one of: Housing, Utilities, Groceries, Dining, Transport, Healthcare, Entertainment, Shopping, Travel, Education, Transfers, Income, Fees, Other.\n\nKeep investment suggestions general and non-personal.`;
+Company:
+- Name: ${company.name}
+- Ticker: ${company.ticker}
+- Source type: ${filing.filing_type}
+- Period: ${filing.period_label || filing.filing_date || "Recent period"}
 
-  let uploadedFileId = null;
-  if (fileMeta) {
-    const uploadResult = await client.files.create({
-      file: fs.createReadStream(fileMeta.filePath),
-      purpose: "user_data",
-    });
-    uploadedFileId = uploadResult.id;
-  }
+Return JSON with this shape:
+{
+  "companySummary": "short paragraph",
+  "positives": ["..."],
+  "negatives": ["..."],
+  "watchItems": ["..."],
+  "keyMetrics": [{"name":"Revenue growth","value":"...", "signal":"positive|neutral|negative"}],
+  "overallView": "..."
+}
 
-  const input = fileMeta
-    ? [
-        {
-          role: "user",
-          content: [
-            { type: "input_file", file_id: uploadedFileId },
-            { type: "input_text", text: basePrompt },
-          ],
-        },
-      ]
-    : [
-        {
-          role: "user",
-          content: [
-            { type: "input_text", text: `${basePrompt}\n\nTransactions:\n${JSON.stringify(transactions, null, 2)}` },
-          ],
-        },
-      ];
+Focus on:
+- revenue, profitability, margins, cash flow, debt, guidance, and management commentary
+- concrete positives and negatives from the latest company source material
+- no investment advice wording
+`;
 
   const response = await client.responses.create({
     model,
-    input,
+    input: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "input_text",
+            text: `${prompt}\n\nSource material:\n${filing.filing_text}`,
+          },
+        ],
+      },
+    ],
     text: { format: { type: "json_object" } },
   });
 
   const outputText = extractOutputText(response);
-  try {
-    return JSON.parse(outputText);
-  } catch (error) {
-    return {
-      error: "Model response could not be parsed as JSON.",
-      raw: outputText,
-    };
-  }
+  return JSON.parse(outputText);
 }
 
-app.post("/api/register-init", async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    res.status(400).json({ error: "Email and password are required." });
-    return;
-  }
-  if (!mailer) {
-    res.status(500).json({ error: "Email service not configured. Set SMTP_EMAIL and SMTP_APP_PASSWORD." });
-    return;
+async function analyzeCompanySituation(company, filings) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing OPENAI_API_KEY. Add it to .env before running company analysis.");
   }
 
-  const db = await getDb();
-  const existing = await db.get("SELECT id FROM users WHERE email = ?", email);
-  if (existing) {
-    res.status(409).json({ error: "Email already registered." });
-    return;
-  }
+  const client = new OpenAI({ apiKey });
+  const model = process.env.OPENAI_MODEL || "gpt-5-mini";
+  const sourcePayload = filings.map((filing) => ({
+    filingType: filing.filing_type,
+    periodLabel: filing.period_label || filing.filing_date || "Recent source",
+    sourceName: filing.source_name || "Source",
+    filingDate: filing.filing_date || "",
+    text: filing.filing_text || "",
+  }));
 
-  const otpCode = String(Math.floor(100000 + Math.random() * 900000));
-  const otpHash = bcrypt.hashSync(otpCode, 10);
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
-  const requestId = crypto.randomUUID();
+  const prompt = `
+You are a buy-side quality financial analyst reviewing the latest result set for an Indian listed company.
 
-  await db.run(
-    "INSERT INTO otp_requests (id, email, code_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
-    requestId,
-    email,
-    otpHash,
-    expiresAt,
-    now.toISOString()
-  );
+Read the provided result sources, annual report extracts, management commentary, and investor material together as one company update.
 
-  await mailer.sendMail({
-    from: smtpEmail,
-    to: email,
-    subject: "Your Ledger Lens verification code",
-    text: `Your verification code is ${otpCode}. It expires in 10 minutes.`,
-  });
+Return strict JSON only in this shape:
+{
+  "currentPicture": "2-4 sentence snapshot of what is happening in the business right now",
+  "positives": ["..."],
+  "negatives": ["..."],
+  "watchItems": ["..."],
+  "keyMetrics": [{"name":"Revenue growth","value":"...", "signal":"positive|neutral|negative"}],
+  "managementSignals": ["..."],
+  "overallView": "short conclusion"
+}
 
-  const passwordHash = bcrypt.hashSync(password, 10);
-  res.json({ ok: true, requestId, passwordHash });
-});
+Rules:
+- focus on what changed and what matters now
+- use concrete financial/business language
+- avoid investment advice wording
+- treat the source bundle as supporting evidence for one current company view
+`;
 
-app.post("/api/register-verify", async (req, res) => {
-  const { email, passwordHash, otp, requestId } = req.body;
-  if (!email || !passwordHash || !otp || !requestId) {
-    res.status(400).json({ error: "Missing verification data." });
-    return;
-  }
-
-  const db = await getDb();
-  const otpRow = await db.get(
-    "SELECT * FROM otp_requests WHERE id = ? AND email = ?",
-    requestId,
-    email
-  );
-  if (!otpRow) {
-    res.status(400).json({ error: "OTP request not found." });
-    return;
-  }
-
-  if (new Date(otpRow.expires_at) < new Date()) {
-    res.status(400).json({ error: "OTP expired. Request a new one." });
-    return;
-  }
-
-  const otpMatches = bcrypt.compareSync(otp, otpRow.code_hash);
-  if (!otpMatches) {
-    res.status(400).json({ error: "Invalid OTP." });
-    return;
-  }
-
-  const existing = await db.get("SELECT id FROM users WHERE email = ?", email);
-  if (existing) {
-    res.status(409).json({ error: "Email already registered." });
-    return;
-  }
-
-  const user = { id: crypto.randomUUID(), email, passwordHash, createdAt: new Date().toISOString() };
-  await db.run(
-    "INSERT INTO users (id, email, password_hash, created_at, email_verified) VALUES (?, ?, ?, ?, 1)",
-    user.id,
-    user.email,
-    user.passwordHash,
-    user.createdAt
-  );
-  await db.run("DELETE FROM otp_requests WHERE id = ?", requestId);
-
-  req.session.userId = user.id;
-  res.json({ id: user.id, email: user.email });
-});
-
-app.post("/api/login", async (req, res) => {
-  const { email, password } = req.body;
-  const db = await getDb();
-  const user = await db.get("SELECT * FROM users WHERE email = ?", email);
-  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
-    res.status(401).json({ error: "Invalid credentials." });
-    return;
-  }
-  if (!user.email_verified) {
-    res.status(403).json({ error: "Email not verified." });
-    return;
-  }
-  req.session.userId = user.id;
-  res.json({ id: user.id, email: user.email });
-});
-
-app.post("/api/logout", (req, res) => {
-  req.session.destroy(() => {
-    res.json({ ok: true });
-  });
-});
-
-app.get("/api/me", async (req, res) => {
-  if (!req.session.userId) {
-    res.json({ user: null });
-    return;
-  }
-  const db = await getDb();
-  const user = await db.get("SELECT id, email FROM users WHERE id = ?", req.session.userId);
-  if (!user) {
-    res.json({ user: null });
-    return;
-  }
-  res.json({ user: { id: user.id, email: user.email } });
-});
-
-app.get("/api/stripe-config", (_req, res) => {
-  res.json({ publishableKey: stripePublishableKey });
-});
-
-app.post("/api/upload", requireAuth, upload.single("statement"), async (req, res) => {
-  try {
-    const db = await getDb();
-    const user = await db.get("SELECT id FROM users WHERE id = ?", req.session.userId);
-    if (!user) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
-    }
-
-    const file = req.file;
-    if (!file) {
-      res.status(400).json({ error: "File missing." });
-      return;
-    }
-
-    const statementId = crypto.randomUUID();
-    const filePath = file.path;
-    const uploadedAt = new Date().toISOString();
-    let transactions = [];
-    let analysisResult = null;
-    let csvMapping = null;
-
-    if (file.mimetype.includes("csv")) {
-      const csvText = fs.readFileSync(filePath, "utf8");
-      const records = parse(csvText, { columns: true, skip_empty_lines: true, trim: true });
-      const headers = Object.keys(records[0] || {});
-      csvMapping = buildCsvMapping(headers);
-      transactions = normalizeCsvRecords(records, csvMapping, statementId);
-
-      await db.run(
-        "INSERT INTO statements (id, user_id, filename, original_name, mime_type, uploaded_at, csv_mapping, analysis_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        statementId,
-        user.id,
-        path.basename(filePath),
-        file.originalname,
-        file.mimetype,
-        uploadedAt,
-        JSON.stringify(csvMapping),
-        null
-      );
-
-      const insertTx = await db.prepare(
-        "INSERT INTO transactions (id, statement_id, date, description, amount, raw_json) VALUES (?, ?, ?, ?, ?, ?)"
-      );
-      for (const tx of transactions) {
-        await insertTx.run(tx.id, statementId, tx.date, tx.description, tx.amount, JSON.stringify(tx.raw));
-      }
-      await insertTx.finalize();
-
-      const feedback = await db.all("SELECT transaction_id, category FROM feedback WHERE user_id = ?", user.id);
-      analysisResult = await analyzeWithOpenAI({ transactions, feedback });
-    } else {
-      await db.run(
-        "INSERT INTO statements (id, user_id, filename, original_name, mime_type, uploaded_at, csv_mapping, analysis_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        statementId,
-        user.id,
-        path.basename(filePath),
-        file.originalname,
-        file.mimetype,
-        uploadedAt,
-        null,
-        null
-      );
-
-      const feedback = await db.all("SELECT transaction_id, category FROM feedback WHERE user_id = ?", user.id);
-      analysisResult = await analyzeWithOpenAI({
-        transactions: [],
-        feedback,
-        fileMeta: { originalName: file.originalname, filePath },
-      });
-
-      if (analysisResult && Array.isArray(analysisResult.transactions)) {
-        const insertTx = await db.prepare(
-          "INSERT INTO transactions (id, statement_id, date, description, amount, category, confidence, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        );
-        for (const tx of analysisResult.transactions) {
-          await insertTx.run(
-            tx.id,
-            statementId,
-            tx.date,
-            tx.description,
-            tx.amount,
-            tx.category,
-            tx.confidence,
-            tx.notes
-          );
-        }
-        await insertTx.finalize();
-      }
-    }
-
-    if (analysisResult && Array.isArray(analysisResult.transactions)) {
-      const updateTx = await db.prepare(
-        "UPDATE transactions SET category = ?, confidence = ?, notes = ? WHERE id = ? AND statement_id = ?"
-      );
-      for (const tx of analysisResult.transactions) {
-        await updateTx.run(tx.category, tx.confidence, tx.notes, tx.id, statementId);
-      }
-      await updateTx.finalize();
-    }
-
-    await db.run(
-      "UPDATE statements SET analysis_json = ? WHERE id = ?",
-      JSON.stringify(analysisResult),
-      statementId
-    );
-
-    const statement = await db.get("SELECT * FROM statements WHERE id = ?", statementId);
-    const storedTransactions = await db.all(
-      "SELECT id, date, description, amount, category, confidence, notes FROM transactions WHERE statement_id = ?",
-      statementId
-    );
-
-    res.json({
-      statement: {
-        id: statement.id,
-        originalName: statement.original_name,
-        uploadedAt: statement.uploaded_at,
-        mimeType: statement.mime_type,
-        csvMapping: statement.csv_mapping ? JSON.parse(statement.csv_mapping) : null,
-        analysis: analysisResult,
-        transactions: storedTransactions,
+  const response = await client.responses.create({
+    model,
+    input: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "input_text",
+            text: `${prompt}\n\nCompany:\n${JSON.stringify(
+              {
+                name: company.name,
+                ticker: company.ticker,
+                exchange: company.exchange,
+                sector: company.sector,
+              },
+              null,
+              2
+            )}\n\nSource bundle:\n${JSON.stringify(sourcePayload, null, 2)}`,
+          },
+        ],
       },
-    });
-  } catch (error) {
-    console.error("Upload failed:", error);
-    res.status(500).json({ error: "Upload failed. Check server logs for details." });
+    ],
+    text: { format: { type: "json_object" } },
+  });
+
+  const outputText = extractOutputText(response);
+  return JSON.parse(outputText);
+}
+
+async function compareCompanyWithPeers(company, focalFiling, peerFilings) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing OPENAI_API_KEY. Add it to .env before running peer comparison.");
   }
+
+  const client = new OpenAI({ apiKey });
+  const model = process.env.OPENAI_MODEL || "gpt-5-mini";
+  const prompt = `
+You are a financial analyst comparing one company with its peers.
+
+Return strict JSON with:
+{
+  "focusCompany": "${company.name}",
+  "strengthsVsPeers": ["..."],
+  "weaknessesVsPeers": ["..."],
+  "peerHighlights": [{"company":"...", "positive":"...", "negative":"..."}],
+  "overallVerdict": "..."
+}
+
+Use only the supplied company and peer source analyses. Be balanced and concise.
+`;
+
+  const payload = {
+    company: {
+      name: company.name,
+      ticker: company.ticker,
+      filingType: focalFiling.filing_type,
+      period: focalFiling.period_label,
+      analysis: safeJsonParse(focalFiling.analysis_json, null),
+    },
+    peers: peerFilings.map((row) => ({
+      name: row.company_name,
+      ticker: row.ticker,
+      filingType: row.filing_type,
+      period: row.period_label,
+      analysis: safeJsonParse(row.analysis_json, null),
+    })),
+  };
+
+  const response = await client.responses.create({
+    model,
+    input: [
+      {
+        role: "user",
+        content: [{ type: "input_text", text: `${prompt}\n\nComparison payload:\n${JSON.stringify(payload, null, 2)}` }],
+      },
+    ],
+    text: { format: { type: "json_object" } },
+  });
+
+  const outputText = extractOutputText(response);
+  return JSON.parse(outputText);
+}
+
+async function compareCompanyAnalysisWithPeers(company, companyAnalysis, peerAnalyses) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing OPENAI_API_KEY. Add it to .env before running peer comparison.");
+  }
+
+  const client = new OpenAI({ apiKey });
+  const model = process.env.OPENAI_MODEL || "gpt-5-mini";
+  const prompt = `
+You are comparing the latest company-level financial analysis of one Indian listed company with its peers.
+
+Return strict JSON with:
+{
+  "focusCompany": "${company.name}",
+  "strengthsVsPeers": ["..."],
+  "weaknessesVsPeers": ["..."],
+  "peerHighlights": [{"company":"...", "positive":"...", "negative":"..."}],
+  "overallVerdict": "..."
+}
+
+Be concise, balanced, and comparative. Do not give investment advice.
+`;
+
+  const payload = {
+    company: {
+      name: company.name,
+      ticker: company.ticker,
+      analysis: companyAnalysis,
+    },
+    peers: peerAnalyses.map((peer) => ({
+      company: peer.company,
+      ticker: peer.ticker,
+      analysis: peer.analysis,
+    })),
+  };
+
+  const response = await client.responses.create({
+    model,
+    input: [
+      {
+        role: "user",
+        content: [{ type: "input_text", text: `${prompt}\n\nComparison payload:\n${JSON.stringify(payload, null, 2)}` }],
+      },
+    ],
+    text: { format: { type: "json_object" } },
+  });
+
+  const outputText = extractOutputText(response);
+  return JSON.parse(outputText);
+}
+
+async function runFilingAnalysis(db, filingId) {
+  const filing = await db.get("SELECT * FROM company_filings WHERE id = ?", filingId);
+  if (!filing) {
+    throw new Error("Filing not found.");
+  }
+
+  const company = await db.get("SELECT * FROM companies WHERE id = ?", filing.company_id);
+  const analysis = await analyzeCompanyFiling(company, filing);
+  await db.run(
+    "UPDATE company_filings SET analysis_json = ?, updated_at = ? WHERE id = ?",
+    JSON.stringify(analysis),
+    nowIso(),
+    filing.id
+  );
+
+  return db.get("SELECT * FROM company_filings WHERE id = ?", filing.id);
+}
+
+async function runCompanyAnalysis(db, companyId) {
+  const company = await db.get("SELECT * FROM companies WHERE id = ?", companyId);
+  if (!company) {
+    throw new Error("Company not found.");
+  }
+
+  const filings = await db.all(
+    `SELECT * FROM company_filings
+     WHERE company_id = ?
+       AND filing_text IS NOT NULL
+       AND TRIM(COALESCE(filing_text, '')) <> ''
+     ORDER BY filing_date DESC, created_at DESC
+     LIMIT 4`,
+    companyId
+  );
+
+  if (!filings.length) {
+    throw new Error("No source documents available for company-level analysis.");
+  }
+
+  const analysis = await analyzeCompanySituation(company, filings);
+  const existing = await db.get(
+    "SELECT id FROM company_analysis_runs WHERE company_id = ? ORDER BY created_at DESC LIMIT 1",
+    companyId
+  );
+  const timestamp = nowIso();
+
+  if (existing) {
+    await db.run(
+      `UPDATE company_analysis_runs
+       SET source_filing_ids_json = ?, analysis_json = ?, updated_at = ?
+       WHERE id = ?`,
+      JSON.stringify(filings.map((filing) => filing.id)),
+      JSON.stringify(analysis),
+      timestamp,
+      existing.id
+    );
+    return db.get("SELECT * FROM company_analysis_runs WHERE id = ?", existing.id);
+  }
+
+  const id = crypto.randomUUID();
+  await db.run(
+    `INSERT INTO company_analysis_runs
+     (id, company_id, source_filing_ids_json, analysis_json, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    id,
+    companyId,
+    JSON.stringify(filings.map((filing) => filing.id)),
+    JSON.stringify(analysis),
+    timestamp,
+    timestamp
+  );
+
+  return db.get("SELECT * FROM company_analysis_runs WHERE id = ?", id);
+}
+
+async function runIndianSourceFetch(db, companyId, maxSources) {
+  const companyRow = await db.get("SELECT * FROM companies WHERE id = ?", companyId);
+  if (!companyRow) {
+    throw new Error("Company not found.");
+  }
+
+  const company = mapCompanyRow(companyRow);
+  const indianSources = await fetchLatestIndianSourcesForCompany(company, maxSources);
+  const saved = [];
+  for (const source of indianSources) {
+    const row = await saveDownloadedFiling(db, company, source);
+    saved.push(mapFilingRow(row));
+  }
+
+  return { company, filings: saved };
+}
+
+async function getCompanyWithDetails(db, companyId) {
+  const companyRow = await db.get("SELECT * FROM companies WHERE id = ?", companyId);
+  if (!companyRow) return null;
+
+  const filings = await db.all(
+    "SELECT * FROM company_filings WHERE company_id = ? ORDER BY filing_date DESC, created_at DESC",
+    companyId
+  );
+  const comparison = await db.get(
+    "SELECT * FROM peer_comparisons WHERE company_id = ? ORDER BY created_at DESC LIMIT 1",
+    companyId
+  );
+  const companyAnalysis = await db.get(
+    "SELECT * FROM company_analysis_runs WHERE company_id = ? ORDER BY updated_at DESC, created_at DESC LIMIT 1",
+    companyId
+  );
+
+  return {
+    company: mapCompanyRow(companyRow),
+    filings: filings.map(mapFilingRow),
+    latestCompanyAnalysis: companyAnalysis
+      ? {
+          id: companyAnalysis.id,
+          sourceFilingIds: safeJsonParse(companyAnalysis.source_filing_ids_json, []),
+          analysis: safeJsonParse(companyAnalysis.analysis_json, null),
+          createdAt: companyAnalysis.created_at,
+          updatedAt: companyAnalysis.updated_at,
+        }
+      : null,
+    latestPeerComparison: comparison
+      ? {
+          id: comparison.id,
+          focalFilingId: comparison.focal_filing_id,
+          peerGroup: comparison.peer_group,
+          comparison: safeJsonParse(comparison.comparison_json, null),
+          createdAt: comparison.created_at,
+        }
+      : null,
+  };
+}
+
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, app: "Company Financial Analysis" });
 });
 
-app.get("/api/statements", requireAuth, async (req, res) => {
+app.get("/api/companies", async (_req, res) => {
   const db = await getDb();
-  const statements = await db.all(
-    "SELECT id, original_name, uploaded_at, mime_type FROM statements WHERE user_id = ? ORDER BY uploaded_at DESC",
-    req.session.userId
+  const rows = await db.all(
+    `SELECT c.*,
+            COUNT(f.id) AS filing_count,
+            MAX(f.filing_date) AS latest_filing_date
+     FROM companies c
+     LEFT JOIN company_filings f ON f.company_id = c.id
+     GROUP BY c.id
+     ORDER BY c.updated_at DESC`
   );
+
   res.json({
-    statements: statements.map((s) => ({
-      id: s.id,
-      originalName: s.original_name,
-      uploadedAt: s.uploaded_at,
-      mimeType: s.mime_type,
+    companies: rows.map((row) => ({
+      ...mapCompanyRow(row),
+      filingCount: Number(row.filing_count || 0),
+      latestFilingDate: row.latest_filing_date || "",
     })),
   });
 });
 
-app.get("/api/statements/:id", requireAuth, async (req, res) => {
-  const db = await getDb();
-  const statement = await db.get(
-    "SELECT * FROM statements WHERE id = ? AND user_id = ?",
-    req.params.id,
-    req.session.userId
-  );
-  if (!statement) {
-    res.status(404).json({ error: "Not found." });
-    return;
-  }
-  const transactions = await db.all(
-    "SELECT id, date, description, amount, category, confidence, notes FROM transactions WHERE statement_id = ?",
-    statement.id
-  );
-  res.json({
-    statement: {
-      id: statement.id,
-      originalName: statement.original_name,
-      uploadedAt: statement.uploaded_at,
-      mimeType: statement.mime_type,
-      csvMapping: statement.csv_mapping ? JSON.parse(statement.csv_mapping) : null,
-      analysis: statement.analysis_json ? JSON.parse(statement.analysis_json) : null,
-      transactions,
-    },
-  });
-});
-
-app.post("/api/statements/:id/feedback", requireAuth, async (req, res) => {
-  const { transactionId, category, note } = req.body;
-  const db = await getDb();
-  const statement = await db.get(
-    "SELECT id FROM statements WHERE id = ? AND user_id = ?",
-    req.params.id,
-    req.session.userId
-  );
-  if (!statement) {
-    res.status(404).json({ error: "Statement not found." });
-    return;
-  }
-
-  const feedbackId = crypto.randomUUID();
-  await db.run(
-    "INSERT INTO feedback (id, user_id, statement_id, transaction_id, category, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    feedbackId,
-    req.session.userId,
-    statement.id,
-    transactionId,
-    category,
-    note || "",
-    new Date().toISOString()
-  );
-
-  await db.run(
-    "UPDATE transactions SET category = ? WHERE id = ? AND statement_id = ?",
-    category,
-    transactionId,
-    statement.id
-  );
-
-  res.json({ ok: true });
-});
-
-app.post("/api/statements/:id/reanalyze", requireAuth, async (req, res) => {
-  const db = await getDb();
-  const statement = await db.get(
-    "SELECT * FROM statements WHERE id = ? AND user_id = ?",
-    req.params.id,
-    req.session.userId
-  );
-  if (!statement) {
-    res.status(404).json({ error: "Statement not found." });
-    return;
-  }
-
-  const feedback = await db.all("SELECT transaction_id, category FROM feedback WHERE user_id = ?", req.session.userId);
-  let analysisResult = null;
-
-  if (statement.mime_type.includes("csv")) {
-    const transactions = await db.all(
-      "SELECT id, date, description, amount FROM transactions WHERE statement_id = ?",
-      statement.id
-    );
-    analysisResult = await analyzeWithOpenAI({ transactions, feedback });
-  } else {
-    const filePath = path.join(uploadDir, statement.filename);
-    analysisResult = await analyzeWithOpenAI({
-      transactions: [],
-      feedback,
-      fileMeta: { originalName: statement.original_name, filePath },
-    });
-  }
-
-  if (analysisResult && Array.isArray(analysisResult.transactions)) {
-    const updateTx = await db.prepare(
-      "UPDATE transactions SET category = ?, confidence = ?, notes = ? WHERE id = ? AND statement_id = ?"
-    );
-    for (const tx of analysisResult.transactions) {
-      await updateTx.run(tx.category, tx.confidence, tx.notes, tx.id, statement.id);
-    }
-    await updateTx.finalize();
-  }
-
-  await db.run(
-    "UPDATE statements SET analysis_json = ? WHERE id = ?",
-    JSON.stringify(analysisResult),
-    statement.id
-  );
-
-  const transactions = await db.all(
-    "SELECT id, date, description, amount, category, confidence, notes FROM transactions WHERE statement_id = ?",
-    statement.id
-  );
-
-  res.json({
-    statement: {
-      id: statement.id,
-      originalName: statement.original_name,
-      uploadedAt: statement.uploaded_at,
-      mimeType: statement.mime_type,
-      csvMapping: statement.csv_mapping ? JSON.parse(statement.csv_mapping) : null,
-      analysis: analysisResult,
-      transactions,
-    },
-  });
-});
-
-app.post("/api/create-checkout-session", requireAuth, async (req, res) => {
-  if (!stripe) {
-    res.status(500).json({ error: "Stripe not configured. Set STRIPE_SECRET_KEY." });
-    return;
-  }
-
-  const { expertName, amount } = req.body;
-  if (!expertName || !amount) {
-    res.status(400).json({ error: "Missing expert or amount." });
-    return;
-  }
-
-  const safeAmount = Math.round(Number(amount) * 100);
-  if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
-    res.status(400).json({ error: "Invalid amount." });
-    return;
-  }
-
-  const baseUrl = `${req.protocol}://${req.get("host")}`;
-
+app.post("/api/companies", async (req, res) => {
   try {
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price_data: {
-            currency: "usd",
-            product_data: {
-              name: `Consultation with ${expertName}`,
-            },
-            unit_amount: safeAmount,
-          },
-          quantity: 1,
-        },
-      ],
-      success_url: `${baseUrl}/experts.html?success=1`,
-      cancel_url: `${baseUrl}/experts.html?canceled=1`,
+    const db = await getDb();
+    const company = await upsertCompany(db, req.body || {});
+    res.json({ company: mapCompanyRow(company) });
+  } catch (error) {
+    res.status(400).json({ error: error.message || "Unable to save company." });
+  }
+});
+
+app.get("/api/companies/:id", async (req, res) => {
+  const db = await getDb();
+  const details = await getCompanyWithDetails(db, req.params.id);
+  if (!details) {
+    res.status(404).json({ error: "Company not found." });
+    return;
+  }
+
+  res.json(details);
+});
+
+app.post("/api/companies/:id/fetch-sources", async (req, res) => {
+  try {
+    const db = await getDb();
+    const maxSources = Math.min(Math.max(Number(req.body?.maxSources || 4), 1), 8);
+    const payload = await runIndianSourceFetch(db, req.params.id, maxSources);
+    res.json(payload);
+  } catch (error) {
+    const status = error.message === "Company not found." ? 404 : 500;
+    res.status(status).json({ error: error.message || "Unable to fetch source documents." });
+  }
+});
+
+app.post("/api/companies/:id/fetch-filings", async (req, res) => {
+  try {
+    const db = await getDb();
+    const maxSources = Math.min(Math.max(Number(req.body?.maxFilings || 4), 1), 8);
+    const payload = await runIndianSourceFetch(db, req.params.id, maxSources);
+    res.json(payload);
+  } catch (error) {
+    const status = error.message === "Company not found." ? 404 : 500;
+    res.status(status).json({ error: error.message || "Unable to fetch source documents." });
+  }
+});
+
+app.post("/api/companies/:id/manual-filing", async (req, res) => {
+  try {
+    const db = await getDb();
+    const companyRow = await db.get("SELECT * FROM companies WHERE id = ?", req.params.id);
+    if (!companyRow) {
+      res.status(404).json({ error: "Company not found." });
+      return;
+    }
+
+    const payload = req.body || {};
+    if (!payload.sourceUrl || !payload.filingType) {
+      res.status(400).json({ error: "sourceUrl and filingType are required." });
+      return;
+    }
+
+    const row = await saveDownloadedFiling(db, mapCompanyRow(companyRow), {
+      filingType: payload.filingType,
+      periodLabel: payload.periodLabel || "",
+      fiscalYear: payload.fiscalYear || null,
+      fiscalQuarter: payload.fiscalQuarter || "",
+      accessionNumber: payload.accessionNumber || "",
+      filingDate: payload.filingDate || "",
+      sourceName: payload.sourceName || "Manual URL",
+      sourceUrl: payload.sourceUrl,
+      contentType: payload.contentType || "text/html",
     });
 
-    res.json({ id: session.id });
+    res.json({ filing: mapFilingRow(row) });
   } catch (error) {
-    console.error("Stripe session error:", error);
-    res.status(500).json({ error: "Stripe session failed." });
+    res.status(500).json({ error: error.message || "Unable to save manual source." });
+  }
+});
+
+app.post("/api/filings/:id/analyze", async (req, res) => {
+  try {
+    const db = await getDb();
+    const updated = await runFilingAnalysis(db, req.params.id);
+    res.json({ filing: mapFilingRow(updated) });
+  } catch (error) {
+    const status = error.message === "Filing not found." ? 404 : 500;
+    res.status(status).json({ error: error.message || "Unable to analyze source." });
+  }
+});
+
+app.post("/api/companies/:id/analyze-latest", async (req, res) => {
+  try {
+    const db = await getDb();
+    const updated = await runCompanyAnalysis(db, req.params.id);
+    res.json({
+      companyAnalysis: {
+        id: updated.id,
+        sourceFilingIds: safeJsonParse(updated.source_filing_ids_json, []),
+        analysis: safeJsonParse(updated.analysis_json, null),
+        createdAt: updated.created_at,
+        updatedAt: updated.updated_at,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message || "Unable to analyze the latest result source." });
+  }
+});
+
+app.post("/api/companies/:id/compare-peers", async (req, res) => {
+  try {
+    const db = await getDb();
+    const companyRow = await db.get("SELECT * FROM companies WHERE id = ?", req.params.id);
+    if (!companyRow) {
+      res.status(404).json({ error: "Company not found." });
+      return;
+    }
+
+    const company = mapCompanyRow(companyRow);
+    const latestCompanyAnalysis = await db.get(
+      `SELECT * FROM company_analysis_runs
+       WHERE company_id = ?
+       ORDER BY updated_at DESC, created_at DESC
+       LIMIT 1`,
+      company.id
+    );
+
+    if (!latestCompanyAnalysis) {
+      res.status(400).json({ error: "Run company financial analysis for the focus company first." });
+      return;
+    }
+
+    const peerTickers =
+      (Array.isArray(req.body?.peerTickers) ? req.body.peerTickers : company.peerTickers || [])
+        .map((item) => String(item).trim().toUpperCase())
+        .filter(Boolean);
+
+    let peerRows = [];
+    if (peerTickers.length) {
+      const placeholders = peerTickers.map(() => "?").join(",");
+      peerRows = await db.all(
+        `SELECT a.*, c.name AS company_name, c.ticker
+         FROM company_analysis_runs a
+         JOIN companies c ON c.id = a.company_id
+         WHERE c.ticker IN (${placeholders})
+           AND a.id IN (
+             SELECT id FROM company_analysis_runs
+             WHERE company_id = c.id
+             ORDER BY updated_at DESC, created_at DESC
+             LIMIT 1
+           )`,
+        ...peerTickers
+      );
+    } else if (company.peerGroup) {
+      peerRows = await db.all(
+        `SELECT a.*, c.name AS company_name, c.ticker
+         FROM company_analysis_runs a
+         JOIN companies c ON c.id = a.company_id
+         WHERE c.peer_group = ?
+           AND c.id != ?
+           AND a.id IN (
+             SELECT id FROM company_analysis_runs
+             WHERE company_id = c.id
+             ORDER BY updated_at DESC, created_at DESC
+             LIMIT 1
+           )`,
+        company.peerGroup,
+        company.id
+      );
+    }
+
+    if (!peerRows.length) {
+      res.status(400).json({ error: "No analyzed peer companies found. Add peer tickers and run company analysis for them first." });
+      return;
+    }
+
+    const comparisonJson = await compareCompanyAnalysisWithPeers(
+      company,
+      safeJsonParse(latestCompanyAnalysis.analysis_json, null),
+      peerRows.map((row) => ({
+        company: row.company_name,
+        ticker: row.ticker,
+        analysis: safeJsonParse(row.analysis_json, null),
+      }))
+    );
+    const comparisonId = crypto.randomUUID();
+    await db.run(
+      `INSERT INTO peer_comparisons (id, company_id, focal_filing_id, peer_group, comparison_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      comparisonId,
+      company.id,
+      null,
+      company.peerGroup || "",
+      JSON.stringify(comparisonJson),
+      nowIso()
+    );
+
+    res.json({
+      comparison: {
+        id: comparisonId,
+        companyId: company.id,
+        focalFilingId: null,
+        peerGroup: company.peerGroup || "",
+        result: comparisonJson,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message || "Unable to compare company with peers." });
   }
 });
 
 app.listen(port, () => {
-  console.log(`Ledger Lens backend running at http://localhost:${port}`);
+  console.log(`Company Financial Analysis running at http://localhost:${port}`);
 });
